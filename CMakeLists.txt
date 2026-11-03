@@ -39,6 +39,7 @@ set(APP_SOURCES
     Source/Plugin/PluginProcessor.cpp
     Source/Gui/DbFont.cpp
     Source/Gui/Draw.cpp
+    Source/Gui/MenuBarItem.cpp
     Source/Gui/PanelView.cpp
     Source/Gui/PerfView.cpp
     Source/Gui/PluginEditor.cpp)

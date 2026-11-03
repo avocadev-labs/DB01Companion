@@ -1,5 +1,6 @@
 // PanelSnapshot: renders the DB-01 face offscreen to a PNG, so it can be reviewed without a host.
-// Usage: PanelSnapshot <out.png> [scale] [state]   state = demo (default) | shift | empty | icon
+// Usage: PanelSnapshot <out.png> [scale] [state]   state = demo (default) | shift | empty | icon | menubar
+#include "Gui/MenuBarItem.h"
 #include "Gui/PanelView.h"
 #include "Plugin/Parameters.h"
 
@@ -38,7 +39,7 @@ int main (int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI gui;
     if (argc < 2)
     {
-        std::cerr << "usage: PanelSnapshot <out.png> [scale] [demo|shift|empty|icon]\n";
+        std::cerr << "usage: PanelSnapshot <out.png> [scale] [demo|shift|empty|icon|menubar]\n";
         return 1;
     }
     const juce::File out = juce::File::getCurrentWorkingDirectory().getChildFile (argv[1]);
@@ -48,6 +49,8 @@ int main (int argc, char* argv[])
     juce::Image image;
     if (state == "icon")
         image = renderIcon();
+    else if (state == "menubar")
+        image = db01::MenuBarItem::badge ((int) (20 * scale));
     else
     {
         db01::PluginProcessor proc;

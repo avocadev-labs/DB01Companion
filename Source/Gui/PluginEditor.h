@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Gui/PanelView.h"
+#include "Gui/MenuBarItem.h"
 #include "Gui/PerfView.h"
 
 namespace db01
@@ -24,6 +25,7 @@ private:
     PluginProcessor& proc;
     PanelView panel;
     std::unique_ptr<PerfWindow> perf;
+    std::unique_ptr<MenuBarItem> menuBarItem;  ///< standalone only
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
 };

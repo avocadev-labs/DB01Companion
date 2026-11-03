@@ -26,17 +26,22 @@ void PluginEditor::resized() { panel.setBounds (getLocalBounds()); }
 void PluginEditor::parentHierarchyChanged()
 {
     // The standalone wrapper draws its own title bar, which doesn't drag, snap or tile like a Mac window. Switch to the
-    // native one; the audio device setting moves into the ROUTE menu.
+    // native one; the audio device setting moves into the ROUTE menu. The app also gets its DB knob in the menu bar.
     if (proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
         return;
     juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<PluginEditor> (this)] {
         if (safe == nullptr)
             return;
-        if (auto* window = safe->findParentComponentOfClass<juce::DocumentWindow>(); window != nullptr && ! window->isUsingNativeTitleBar())
+        auto* window = safe->findParentComponentOfClass<juce::DocumentWindow>();
+        if (window == nullptr)
+            return;
+        if (! window->isUsingNativeTitleBar())
         {
             window->setUsingNativeTitleBar (true);
             safe->panel.grabKeyboardFocus();
         }
+        if (safe->menuBarItem == nullptr)
+            safe->menuBarItem = std::make_unique<MenuBarItem> (*window);
     });
 }
 
