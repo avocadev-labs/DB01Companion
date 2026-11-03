@@ -79,11 +79,40 @@ namespace
             case '#':
                 return { { false, { { w * 0.35f, 0.1f }, { w * 0.35f, 0.9f } } }, { false, { { w * 0.7f, 0.1f }, { w * 0.7f, 0.9f } } },
                          { false, { { 0, 0.35f }, { w, 0.35f } } }, { false, { { 0, 0.68f }, { w, 0.68f } } } };
+            // Punctuation and symbols the panel's status text uses, so every label can stay in the DB lettering.
+            case 0xb7: return { { false, { { a, 0.5f - a }, { a, 0.5f + a } } } };
+            case '\'': return { { false, { { a, 0 }, { a, 0.3f } } } };
+            case '"': return { { false, { { a, 0 }, { a, 0.3f } } }, { false, { { R, 0 }, { R, 0.3f } } } };
+            case ',': return { { false, { { a, 1 - s }, { a, 1.15f } } } };
+            case '!': return { { false, { { a, 0 }, { a, 0.68f } } }, { false, { { a, 1 - s }, { a, 1 } } } };
+            case '?':
+                return { { false, { { 0, T }, { w - c, T }, { R, c }, { R, 0.42f }, { mid, 0.56f }, { mid, 0.72f } } },
+                         { false, { { mid, 1 - s }, { mid, 1 } } } };
+            case '(': return { { false, { { w, T }, { L, c }, { L, 1 - c }, { w, B } } } };
+            case ')': return { { false, { { 0, T }, { R, c }, { R, 1 - c }, { 0, B } } } };
+            case '=': return { { false, { { 0, 0.34f }, { w, 0.34f } } }, { false, { { 0, 0.66f }, { w, 0.66f } } } };
+            case '_': return { { false, { { 0, B }, { w, B } } } };
+            case '%':
+                return { { false, { { 0, 1 }, { w, 0 } } }, { false, { { a, 0 }, { a, s } } }, { false, { { R, 1 - s }, { R, 1 } } } };
+            case 0x25b2: return { { true, { { mid, T }, { R, B }, { L, B } } } };
+            case 0x25bc: return { { true, { { L, T }, { R, T }, { mid, B } } } };
+            case 0x2713: return { { false, { { L, 0.55f }, { w * 0.38f, B }, { R, T } } } };
+            case 0x2195:
+                return { { false, { { mid, 0 }, { mid, 1 } } }, { false, { { 0, 0.3f }, { mid, 0 }, { w, 0.3f } } },
+                         { false, { { 0, 0.7f }, { mid, 1 }, { w, 0.7f } } } };
+            case 0x2026:
+                return { { false, { { a, 1 - s }, { a, 1 } } }, { false, { { mid, 1 - s }, { mid, 1 } } },
+                         { false, { { R, 1 - s }, { R, 1 } } } };
             default: return {};
         }
     }
 
-    juce::juce_wchar normalised (juce::juce_wchar ch) { return juce::CharacterFunctions::toUpperCase (ch); }
+    juce::juce_wchar normalised (juce::juce_wchar ch)
+    {
+        if (ch == 0x2014 || ch == 0x2013) // em/en dash draw as the DB hyphen
+            return '-';
+        return juce::CharacterFunctions::toUpperCase (ch);
+    }
 
     float glyphWidth (juce::juce_wchar ch, const Style& style)
     {
@@ -92,7 +121,23 @@ namespace
             case 'I':
             case '1':
             case '.':
-            case ':': return style.stroke;
+            case ':':
+            case 0xb7:
+            case '\'':
+            case ',':
+            case '!': return style.stroke;
+            case '"': return 0.42f;
+            case '(':
+            case ')': return 0.42f;
+            case '?': return std::min (0.75f, style.wide);
+            case '=':
+            case '_':
+            case '%':
+            case 0x25b2:
+            case 0x25bc:
+            case 0x2713: return 0.8f;
+            case 0x2195: return 0.5f;
+            case 0x2026: return 0.75f;
             case '-': return std::min (1.3f, style.wide * 1.13f);
             case '0': return std::min (1.1f, style.wide);
             case '/': return 0.6f;

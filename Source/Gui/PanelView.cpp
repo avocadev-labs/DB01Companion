@@ -7,7 +7,6 @@ namespace
 {
     using draw::Align;
     using draw::Face;
-    using draw::text;
     namespace colour = draw::colour;
 
     constexpr int frameMs = 33;
@@ -21,6 +20,13 @@ namespace
     constexpr float bankX = 926, bankY = 62, bankW = 20, bankH = 16, bankPitch = 23;
     constexpr float linkDim = 0.45f, linkX = 760, linkY = 3, linkW = 290, linkH = 19;
     constexpr float shellDensityBase = 2.0f;
+
+    // The main bar is lettered only in the DB-01's own face; characters it has no glyph for fall back to sans.
+    float label (juce::Graphics& g, const juce::String& str, float x, float y, float size, juce::Colour c,
+                Align align = Align::left, float maxW = 0.0f)
+    {
+        return draw::text (g, str, x, y, size, c, align, Face::db, maxW);
+    }
 
     float keyCentre (int k) { return keyX + (float) k * keyPitch + keyPitch / 2; }
 
@@ -346,19 +352,19 @@ void PanelView::drawIdentity (const Canvas& c, double t)
     if (c.shell)
     {
         draw::wordmark (g, "DB-01", 13, 9, 12, colour::white, 1.45f);
-        text (g, juce::String::fromUTF8 ("BASSLINE  \xc2\xb7  ERICA SYNTHS"), 12, 32, 6.5f, colour::dim);
-        text (g, "CH", 12, 119, 7, colour::dim, Align::left, Face::db);
-        text (g, juce::String::fromUTF8 ("DRAG \xe2\x86\x95 NOTE \xc2\xb7 CMD-DRAG GATE \xc2\xb7 SHIFT + KEY = LEGEND"), 12, 154,
-              6.5f, colour::dim, Align::left, Face::sans, rules[0] - 18);
+        label (g, juce::String::fromUTF8 ("BASSLINE  \xc2\xb7  ERICA SYNTHS"), 12, 32, 6.5f, colour::dim);
+        label (g, "CH", 12, 119, 7, colour::dim, Align::left);
+        label (g, juce::String::fromUTF8 ("DRAG \xe2\x86\x95 NOTE \xc2\xb7 CMD-DRAG GATE \xc2\xb7 SHIFT + KEY = LEGEND"), 12, 154,
+              6.5f, colour::dim, Align::left, rules[0] - 18);
         return;
     }
     drawStatusRows (g);
     const auto play = proc.playState();
     const bool showWarning = t - warningAt < warningMs;
     if (showWarning || ! play.armed)
-        text (g, showWarning ? warning : juce::String::fromUTF8 ("arming \xe2\x80\x94 nothing is sent while loading"), 12, 101,
-              6.5f, colour::amber, Align::left, Face::sans, rules[0] - 18);
-    text (g, juce::String (proc.paramInt (params::channel)), 50, 119, 9, colour::white, Align::centre, Face::mono);
+        label (g, showWarning ? warning : juce::String::fromUTF8 ("arming \xe2\x80\x94 nothing is sent while loading"), 12, 101,
+              6.5f, colour::amber, Align::left, rules[0] - 18);
+    label (g, juce::String (proc.paramInt (params::channel)), 50, 119, 9, colour::white, Align::centre);
 }
 
 void PanelView::drawStatusRows (juce::Graphics& g)
@@ -403,7 +409,7 @@ void PanelView::drawStatusRows (juce::Graphics& g)
     {
         const float y = 46.0f + (float) k * 13.0f;
         draw::led (g, 16, y - 3, draw::ledRadius, rows[k].second, 0.9f);
-        text (g, rows[k].first, 24, y, 7, colour::legend, Align::left, Face::sans, rules[0] - 30);
+        label (g, rows[k].first, 24, y, 7, colour::legend, Align::left, rules[0] - 30);
     }
 }
 
@@ -422,7 +428,7 @@ void PanelView::drawLegends (const Canvas& c, double t)
     {
         const float x = 282.0f + (float) i * 92.0f;
         if (c.shell)
-            text (g, std::get<0> (items[i]), x + 7, 13, 6.5f, colour::legend);
+            label (g, std::get<0> (items[i]), x + 7, 13, 6.5f, colour::legend);
         else
             draw::led (g, x, 9.5f, draw::ledRadius, std::get<1> (items[i]), std::get<2> (items[i]));
     }
@@ -441,8 +447,8 @@ void PanelView::drawTransportText (const Canvas& c, double t)
                             : s == panel::RunState::stopped ? "STOPPED" : "WAITING";
     const auto wordColour = s == panel::RunState::playing ? colour::red : s == panel::RunState::paused ? colour::ember
                                                                                                        : colour::legend;
-    text (g, word, 276, 42, 11, wordColour, Align::left, Face::db);
-    text (g, tr.source == panel::Source::host ? juce::String::fromUTF8 ("HOST TRANSPORT \xc2\xb7 OBSERVED")
+    label (g, word, 276, 42, 11, wordColour, Align::left);
+    label (g, tr.source == panel::Source::host ? juce::String::fromUTF8 ("HOST TRANSPORT \xc2\xb7 OBSERVED")
                                               : juce::String::fromUTF8 ("COMPANION TRANSPORT \xc2\xb7 OWN KEYS"),
           276, 53, 6.5f, colour::dim);
     const auto conf = panel::confirmation (tr, t);
@@ -451,11 +457,11 @@ void PanelView::drawTransportText (const Canvas& c, double t)
     // a long report goes on two lines at its " · " rather than being cut
     const auto sep = juce::String::fromUTF8 (" \xc2\xb7 ");
     const int at = conf.text.indexOf (sep);
-    const bool wrap = at > 0 && draw::measure (conf.text, (float) panel::minTextPx) > statusW;
-    text (g, wrap ? conf.text.substring (0, at) + juce::String::fromUTF8 (" \xc2\xb7") : conf.text, 276, 63, 6.5f, cc,
-          Align::left, Face::sans, statusW);
+    const bool wrap = at > 0 && draw::measure (conf.text, (float) panel::minTextPx, Face::db) > statusW;
+    label (g, wrap ? conf.text.substring (0, at) + juce::String::fromUTF8 (" \xc2\xb7") : conf.text, 276, 63, 6.5f, cc,
+          Align::left, statusW);
     if (wrap)
-        text (g, conf.text.substring (at + sep.length()), 276, 72, 6.5f, cc, Align::left, Face::sans, statusW);
+        label (g, conf.text.substring (at + sep.length()), 276, 72, 6.5f, cc, Align::left, statusW);
 }
 
 void PanelView::drawDisplay (const Canvas& c, double t)
@@ -486,7 +492,7 @@ void PanelView::drawDisplay (const Canvas& c, double t)
     draw::sevenSegment (c.g, 462, 30, 17, 30, str, colour::red);
     if (kind == "tempo")
         c.hit ("tempo", 455, 24, 84, 44);
-    text (c.g, panel::displayCaption (kind), 497, 76, 6.5f, colour::dim, Align::centre);
+    label (c.g, panel::displayCaption (kind), 497, 76, 6.5f, colour::dim, Align::centre);
 }
 
 void PanelView::drawEncoders (const Canvas& c)
@@ -506,21 +512,21 @@ void PanelView::drawStepInfo (const Canvas& c)
     const int sel = proc.patterns().selected();
     const auto& s = pattern().steps[(size_t) sel];
     const auto gate = s.gate >= config::tieGate ? juce::String ("TIE") : "GATE " + juce::String (s.gate) + "%";
-    text (g, "STEP " + twoDigits (sel + 1) + "  " + (s.on ? "ON" : "off") + "  " + panel::noteName (s.note) + "  " + gate, x,
-          30, 7.5f, colour::white, Align::left, Face::sans, infoW);
+    label (g, "STEP " + twoDigits (sel + 1) + "  " + (s.on ? "ON" : "off") + "  " + panel::noteName (s.note) + "  " + gate, x,
+          30, 7.5f, colour::white, Align::left, infoW);
     const int tp = proc.paramInt (params::transpose);
     const auto dot = juce::String::fromUTF8 (" \xc2\xb7 ");
-    text (g, "SLOT " + juce::String (proc.currentSlot() + 1) + dot + "LEN " + juce::String (pattern().length) + dot + "TRANSP "
+    label (g, "SLOT " + juce::String (proc.currentSlot() + 1) + dot + "LEN " + juce::String (pattern().length) + dot + "TRANSP "
                  + (tp > 0 ? "+" : "") + juce::String (tp),
-          x, 44, 6.5f, colour::legend, Align::left, Face::sans, infoW);
+          x, 44, 6.5f, colour::legend, Align::left, infoW);
     // FOLLOW and SEQ are click toggles (their SHIFT keys became the DB-01's own legends)
     const bool follow = proc.paramBool (params::follow), seq = proc.paramBool (params::seq);
-    const float fw = text (g, follow ? "FOLLOW ON" : "FOLLOW OFF", x, 57, 6.5f, follow ? colour::white : colour::legend);
+    const float fw = label (g, follow ? "FOLLOW ON" : "FOLLOW OFF", x, 57, 6.5f, follow ? colour::white : colour::legend);
     c.hit ("follow", x - 2, 48, fw + 4, 12);
     const float sx = x + fw + 14;
     const bool running = proc.playState().running;
-    const float sw = text (g, ! seq ? "SEQUENCER OFF" : running ? "SEQUENCER PLAYING" : "SEQUENCER READY", sx, 57, 6.5f,
-                           seq && running ? colour::green : colour::dim, Align::left, Face::sans, x + infoW - sx);
+    const float sw = label (g, ! seq ? "SEQUENCER OFF" : running ? "SEQUENCER PLAYING" : "SEQUENCER READY", sx, 57, 6.5f,
+                           seq && running ? colour::green : colour::dim, Align::left, x + infoW - sx);
     c.hit ("seq", sx - 2, 48, sw + 4, 12);
 }
 
@@ -543,7 +549,7 @@ void PanelView::drawKeyRow (const Canvas& c, double t)
     draw::roundKey (c, "octup", keyCentre (15), keyRowY, "", "+1 OCT", 0, colour::red, pressed ("octup", t));
     if (c.shell)
     {
-        text (c.g, "BAR", (keyCentre (12) + keyCentre (13)) / 2, 106, 6.5f, colour::legend, Align::centre, Face::db);
+        label (c.g, "BAR", (keyCentre (12) + keyCentre (13)) / 2, 106, 6.5f, colour::legend, Align::centre);
         return;
     }
     // bar LEDs: the page shown (lit) and the bar playing (blinks, like the DB-01's BAR keys)
@@ -555,7 +561,7 @@ void PanelView::drawKeyRow (const Canvas& c, double t)
         const float x = keyCentre (5) + (float) p * 22;
         const float on = p == viewPage() ? 1.0f : p == playingPage && play.running ? blink : p < pages ? 0.15f : 0.0f;
         draw::led (c.g, x, 86, draw::ledRadius, colour::red, on);
-        text (c.g, juce::String (p + 1), x, 99, 6.5f, p < pages ? colour::legend : colour::faint, Align::centre, Face::db);
+        label (c.g, juce::String (p + 1), x, 99, 6.5f, p < pages ? colour::legend : colour::faint, Align::centre);
         c.hit ("bar", x - 9, 80, 18, 20, p);
     }
 }
@@ -598,7 +604,7 @@ void PanelView::drawStepKeys (const Canvas& c, double t)
             g.setColour (colour::rgba (0, 0, 0, 0.5f));
             g.fillRoundedRectangle (bx, by, bezel, bezel, 2);
         }
-        text (g, juce::String (first + k + 1), bx + 1.5f, by + 8.5f, 6.5f, beat ? colour::rgba (0.3f, 0.3f, 0.32f) : colour::legend);
+        label (g, juce::String (first + k + 1), bx + 1.5f, by + 8.5f, 6.5f, beat ? colour::rgba (0.3f, 0.3f, 0.32f) : colour::legend);
         // gate bar along the bezel's bottom edge; TIE = full width plus a link to the next key
         g.setColour (cl.on ? colour::rgba (0.85f, 0.12f, 0.08f) : colour::rgba (0.35f, 0.35f, 0.37f));
         g.fillRect (bx + 3, by + bezel - 3.5f, (bezel - 6) * (float) std::min (cl.gate, config::tieGate) / (float) config::tieGate,
@@ -626,15 +632,15 @@ void PanelView::drawKeyLegend (juce::Graphics& g, int k, float cx, float y, bool
     const juce::String legend (key.label);
     if (mode != panel::Mode::shift)
     {
-        text (g, panel::noteName (cell (k).note), cx, y + 9, 7, lit ? colour::white : colour::dim, Align::centre);
-        text (g, legend, cx, y + 18.5f, 6.5f, colour::dim, Align::centre, Face::db, keyPitch - 1);
+        label (g, panel::noteName (cell (k).note), cx, y + 9, 7, lit ? colour::white : colour::dim, Align::centre);
+        label (g, legend, cx, y + 18.5f, 6.5f, colour::dim, Align::centre, keyPitch - 1);
         return;
     }
     const auto col = key.kind == panel::ShiftKind::none ? colour::faint : colour::amber;
     const int space = legend.indexOfChar (' ');
     if (space > 0)
-        text (g, legend.substring (0, space), cx, y + 9, 6.5f, col, Align::centre, Face::db, keyPitch - 1);
-    text (g, space > 0 ? legend.substring (space + 1) : legend, cx, y + 18.5f, 6.5f, col, Align::centre, Face::db,
+        label (g, legend.substring (0, space), cx, y + 9, 6.5f, col, Align::centre, keyPitch - 1);
+    label (g, space > 0 ? legend.substring (space + 1) : legend, cx, y + 18.5f, 6.5f, col, Align::centre,
           keyPitch - 1);
 }
 
@@ -651,7 +657,7 @@ void PanelView::drawRight (const Canvas& c, double t)
     draw::dome (c, "bend", 1014, 104, 16, (float) (bend + 8192) / 16383.0f, "BEND", "PITCH BEND");
     if (c.shell)
     {
-        text (c.g, "DB-01 PATTERN", 926, 22, 7.5f, colour::legend, Align::left, Face::db);
+        label (c.g, "DB-01 PATTERN", 926, 22, 7.5f, colour::legend, Align::left);
         return;
     }
     draw::sevenSegment (c.g, 934, 36, 10, 18, panel::patternDisplay (proc.paramInt (params::bank), proc.paramInt (params::pattern)),
@@ -670,8 +676,8 @@ void PanelView::drawStrip (const Canvas& c, double t)
     auto& g = c.g;
     if (c.shell)
     {
-        text (g, "BPM", x + w, 29, 6.5f, colour::dim, Align::right, Face::db);
-        text (g, "BAR.BEAT", x, 102, 6.5f, colour::dim, Align::left, Face::db);
+        label (g, "BPM", x + w, 29, 6.5f, colour::dim, Align::right);
+        label (g, "BAR.BEAT", x, 102, 6.5f, colour::dim, Align::left);
         return;
     }
     const auto play = proc.playState();
@@ -680,7 +686,7 @@ void PanelView::drawStrip (const Canvas& c, double t)
                      : l.play == panel::Lamp::blink ? ((int) std::floor (t / blinkMs) % 2 ? 0.8f : 0.2f)
                                                     : 0.0f;
     draw::led (g, x + 6, 21, 5, l.play == panel::Lamp::blink ? colour::ember : colour::red, lamp);
-    text (g, juce::String (play.bpm, 2), x + 16, 29, 18, colour::white, Align::left, Face::mono, w - 36);
+    label (g, juce::String (play.bpm, 2), x + 16, 29, 18, colour::white, Align::left, w - 36);
     const float half = (w - 4) / 2;
     draw::rectKey (c, "clock", x, 38, half, syncH, "SYNC CLK", proc.paramBool (params::clock), colour::green, pressed ("clock", t));
     draw::rectKey (c, "seq", x + half + 4, 38, half, syncH, "SYNC RUN", proc.paramBool (params::seq), colour::green,
@@ -689,8 +695,8 @@ void PanelView::drawStrip (const Canvas& c, double t)
     draw::rectKey (c, "realign", x, 60, w - perfW - 4, syncH, pending ? "NEXT BAR" : "RESYNC", pending, colour::amber,
                    pressed ("realign", t));
     draw::rectKey (c, "perf", x + w - perfW, 60, perfW, syncH, "PERF", false, colour::amber, pressed ("perf", t));
-    text (g, panel::barBeat (play.songTime, play.numerator, play.denominator), x + w, 103, 16,
-          play.running ? colour::red : colour::legend, Align::right, Face::mono);
+    label (g, panel::barBeat (play.songTime, play.numerator, play.denominator), x + w, 103, 16,
+          play.running ? colour::red : colour::legend, Align::right);
     drawUnitState (g, panel::unitState (transport(), t), x, 112, w, 22);
 }
 
@@ -703,8 +709,8 @@ void PanelView::drawUnitState (juce::Graphics& g, const panel::UnitState& u, flo
         g.drawRoundedRectangle (pill, 4, 1.5f);
     else
         g.fillRoundedRectangle (pill, 4);
-    text (g, u.word, x + w / 2, y + h / 2 + 4.5f, 10, u.hollow ? col : colour::black, Align::centre, Face::db, w - 8);
-    text (g, u.caption, x + w / 2, y + h + 14, 6.5f, colour::dim, Align::centre, Face::sans, w);
+    label (g, u.word, x + w / 2, y + h / 2 + 4.5f, 10, u.hollow ? col : colour::black, Align::centre, w - 8);
+    label (g, u.caption, x + w / 2, y + h + 14, 6.5f, colour::dim, Align::centre, w);
 }
 
 // Not connected: grey wash over the whole face (controls stay live) and the cause on the wordmark.
@@ -716,8 +722,8 @@ void PanelView::drawLink (juce::Graphics& g, const panel::Link& status)
     g.fillRect (0.0f, 0.0f, width, height);
     g.setColour (colour::black.withAlpha (0.85f));
     g.fillRoundedRectangle (linkX - linkW / 2, linkY, linkW, linkH, linkH / 2);
-    text (g, juce::String::fromUTF8 ("NOT CONNECTED  \xc2\xb7  ") + status.reason, linkX, linkY + linkH / 2 + 4, 10,
-          colour::amber, Align::centre, Face::sans, linkW - 12);
+    label (g, juce::String::fromUTF8 ("NOT CONNECTED  \xc2\xb7  ") + status.reason, linkX, linkY + linkH / 2 + 4, 10,
+          colour::amber, Align::centre, linkW - 12);
 }
 
 // ================================================================== input

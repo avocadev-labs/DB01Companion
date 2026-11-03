@@ -216,7 +216,7 @@ void dome (const Canvas& c, const juce::String& id, float cx, float cy, float r,
     {
         domeKnob (g, cx, cy, r, value01);
         if (sub.isNotEmpty())
-            text (g, sub, cx, cy + r + 23, 6.5f, colour::dim, Align::centre, Face::sans, labelW);
+            text (g, sub, cx, cy + r + 23, 6.5f, colour::dim, Align::centre, Face::db, labelW);
         c.hit (id, cx - r - 6, cy - r - 6, r * 2 + 12, r * 2 + 14);
         return;
     }

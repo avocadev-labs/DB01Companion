@@ -4,7 +4,8 @@
 
 // The DB-01's own lettering as a stroke font: wide squared outline letters with 45° chamfers on the outer corners,
 // as printed on the unit ("DB-01", "BASSLINE"). Erica Synths publishes no font file for it (their website only
-// serves Roboto), so the glyphs are drawn as paths. Covers A-Z, 0-9 and - + / . : # ' ' (lower case is drawn upper).
+// serves Roboto), so the glyphs are drawn as paths. Covers A-Z, 0-9, common punctuation
+// and the panel symbols (· ▲ ▼ ✓ ↕ …); lower case is drawn upper, dashes as the hyphen.
 namespace db01::dbfont
 {
 struct Style
