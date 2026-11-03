@@ -1,0 +1,53 @@
+#pragma once
+
+#include <juce_audio_devices/juce_audio_devices.h>
+#include <atomic>
+
+namespace db01
+{
+/** Listens on the DB-01's MIDI OUT (the IN of the interface it is cabled to) and keeps what it reports: transport
+    messages, its clock tempo, and when it was last heard. Listen-only: it never opens a second route to the
+    hardware. MIDI callbacks write atomics and a lock-guarded text; the panel reads a Snapshot. */
+class ReturnMonitor : private juce::MidiInputCallback
+{
+public:
+    struct Snapshot
+    {
+        juce::String inputName;       ///< empty when no input is open
+        juce::String state;           ///< "start" | "continue" | "stop" | ""
+        double stateAt = -1.0e12;     ///< Time::getMillisecondCounterHiRes() of the transport message
+        double clockBpm = 0.0;
+        double clockAt = -1.0e12;
+        double heardAt = -1.0e12;     ///< any message
+        juce::uint64 messages = 0;
+        juce::String last;            ///< short description of the last channel message
+    };
+
+    ReturnMonitor();
+    ~ReturnMonitor() override;
+
+    /** Opens the input with this name (or closes it for an empty one). Message thread only.
+        @returns true when an input is open afterwards */
+    bool open (const juce::String& name);
+
+    Snapshot snapshot() const;
+
+    /** One received message turned into the facts above. Public for the unit tests. */
+    void handle (const juce::MidiMessage& message, double nowMs);
+
+private:
+    void handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage& message) override;
+
+    std::unique_ptr<juce::MidiInput> input;
+    juce::String inputName;
+
+    mutable juce::SpinLock textLock;
+    juce::String state, last;
+    std::atomic<double> stateAt { -1.0e12 }, clockAt { -1.0e12 }, heardAt { -1.0e12 }, clockBpm { 0.0 };
+    std::atomic<juce::uint64> messages { 0 };
+
+    // clock tempo: the time of the pulse 24 pulses ago (one quarter note), kept in a ring
+    std::array<double, 25> pulses {};
+    int pulseCount = 0;
+};
+} // namespace db01

@@ -1,0 +1,11 @@
+# DB-01 Companion
+
+JUCE 9 VST3/AU/Standalone for the Erica Synths DB-01. Read `README.md` (commands, layout, limits) and
+`docs/DECISIONS.md` before changing behaviour; MIDI facts are in `docs/DB01_MIDI.md`.
+
+- JUCE at `~/Developer/JUCE`; CMake + Ninja; Command Line Tools clang, warnings are errors.
+- Quiet checks: `scripts/test.sh`. Install: `scripts/install.sh` (quit the standalone first).
+- Visual check: `PanelSnapshot out.png 2 demo|shift` instead of launching a host.
+- The face mirrors the Max device in `~/github/DB01Controller` (`device/js/panel.js`, `model.js`): keep the two in step.
+- Source literals with `·`, `—`, `✓` must go through `juce::String::fromUTF8`, or they render as Latin-1 ("Â·").
+- `juce::var::operator[]` doesn't bounds-check arrays: use `getArray()` and check the size.

@@ -1,0 +1,58 @@
+#include "Engine/PatternEditor.h"
+#include "Routing/IdentityAssignment.h"
+#include "Routing/ReturnMonitor.h"
+
+namespace db01
+{
+class RoutingTests : public juce::UnitTest
+{
+public:
+    RoutingTests() : juce::UnitTest ("Routing and editor", "DB-01") {}
+
+    void runTest() override
+    {
+        beginTest ("Identity: the interface assigned to the DB-01");
+        {
+            const juce::String json =
+                R"([{"virtualUniqueID":1,"interfaceKey":2,"choice":{"custom":{"_0":"D-THING"}},"interfaceName":"DOREMiDi"},)"
+                R"({"virtualUniqueID":3,"interfaceKey":4,"choice":{"instrument":{"_0":"db01"}},"interfaceName":"DOREMiDi UMH-30 Port 1"}])";
+            expectEquals (identity::db01InterfaceFromJson (json), juce::String ("DOREMiDi UMH-30 Port 1"));
+            expectEquals (identity::db01InterfaceFromJson (R"([{"choice":{"custom":{"_0":"DB-01"}},"interfaceName":"X"}])"),
+                          juce::String ("X"));
+            expectEquals (identity::db01InterfaceFromJson ("[]"), juce::String());
+        }
+
+        beginTest ("return path: transport, clock tempo, last message");
+        {
+            ReturnMonitor monitor;
+            monitor.handle (juce::MidiMessage::midiStart(), 10);
+            for (int i = 0; i <= 24; ++i)
+                monitor.handle (juce::MidiMessage::midiClock(), 100 + i * 20.833333); // 120 BPM
+            monitor.handle (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 127), 700);
+            const auto s = monitor.snapshot();
+            expectEquals (s.state, juce::String ("start"));
+            expectWithinAbsoluteError (s.clockBpm, 120.0, 0.1);
+            expectEquals (s.last, juce::String ("note C2 ch1"));
+            expectEquals (s.heardAt, 700.0);
+        }
+
+        beginTest ("editor: edits bump the revision and republish; paste needs a copy");
+        {
+            PatternEditor editor;
+            int published = 0;
+            editor.onChange = [&published] { ++published; };
+            editor.toggle (2, 5);
+            expect (editor.pattern (2).steps[5].on && editor.selected() == 5);
+            expectEquals (published, 1);
+            expect (! editor.paste (3));
+            editor.copy (2);
+            expect (editor.paste (3) && editor.pattern (3).steps[5].on);
+            expect (editor.tables()[3].cells[5].on);
+            PatternEditor other;
+            expect (other.restore (editor.encode()) && other.pattern (2) == editor.pattern (2));
+        }
+    }
+};
+
+static RoutingTests routingTests;
+} // namespace db01
