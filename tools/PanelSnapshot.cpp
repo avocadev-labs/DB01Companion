@@ -56,6 +56,16 @@ int main (int argc, char* argv[])
         db01::PluginProcessor proc;
         if (state != "empty")
             demoPattern (proc);
+        if (state == "playing")
+        {
+            // run the companion's own transport to step 6 so the running-step light is drawn
+            proc.prepareToPlay (44100.0, 512);
+            proc.pressPlay();
+            juce::AudioBuffer<float> audio (2, 512);
+            juce::MidiBuffer midi;
+            for (int i = 0; i < 52; ++i)
+                proc.processBlock (audio, midi);
+        }
         db01::PanelView panel (proc);
         panel.setBounds (0, 0, (int) db01::PanelView::width, (int) db01::PanelView::height);
         if (state == "shift")

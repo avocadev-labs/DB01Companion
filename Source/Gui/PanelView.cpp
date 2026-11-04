@@ -134,7 +134,7 @@ float PanelView::stepHeat (int k) const
     const auto c = cell (k);
     const bool playing = k == positionOnPage();
     if (playing)
-        return c.on ? 1.0f : 0.55f;
+        return c.on ? 1.0f : 0.85f;
     return c.on && viewPage() * panel::stepKeys + k < pattern().length ? 0.42f : 0.0f;
 }
 
@@ -589,7 +589,11 @@ void PanelView::drawStepKeys (const Canvas& c, double t)
         const bool inLen = first + k < pattern().length;
         const float press = pressed ("key" + juce::String (k), t) ? 1.0f : 0.0f;
         const float heat = picking ? lights[(size_t) k] : stepHeat (k);
-        if (heat > 0)
+        // The running step must read at a glance across the room: a wider pure-red glow plus a ring on its bezel.
+        const bool head = ! picking && k == positionOnPage();
+        if (head)
+            draw::glow (g, cx, by + bezel / 2, 34, colour::red, 1.0f);
+        else if (heat > 0)
             draw::glow (g, cx, by + bezel / 2, 22, colour::coralGlow, heat * 0.8f);
         const float r = capR - press * 0.6f;
         const auto hot = colour::mix (colour::coral, colour::white, 0.55f);
@@ -603,6 +607,11 @@ void PanelView::drawStepKeys (const Canvas& c, double t)
         {
             g.setColour (colour::rgba (0, 0, 0, 0.5f));
             g.fillRoundedRectangle (bx, by, bezel, bezel, 2);
+        }
+        if (head)
+        {
+            g.setColour (colour::red);
+            g.drawRoundedRectangle (bx - 1.2f, by - 1.2f, bezel + 2.4f, bezel + 2.4f, 3, 2.4f);
         }
         label (g, juce::String (first + k + 1), bx + 1.5f, by + 8.5f, 6.5f, beat ? colour::rgba (0.3f, 0.3f, 0.32f) : colour::legend);
         // gate bar along the bezel's bottom edge; TIE = full width plus a link to the next key
