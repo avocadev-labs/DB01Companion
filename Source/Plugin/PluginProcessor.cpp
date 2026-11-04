@@ -275,11 +275,21 @@ BlockTime PluginProcessor::blockTime (int numSamples)
     else if (command == cont)
         internalRunning = true;
 
-    // The DB-01's own STOP key halts the companion too. Pause only, never rewind: the interface may echo our Stop back.
-    const auto returnStops = returns.stopCount();
-    if (returnStops != handledReturnStops)
-        internalRunning = false;
-    handledReturnStops = returnStops;
+    // The DB-01's own transport keys drive the companion too. One that matches what the companion is already doing is
+    // ignored, so an echo of our own Start/Stop can't bounce back; Stop pauses, never rewinds.
+    const auto unit = returns.lastTransport();
+    if (unit.seq != handledReturnTransport && ! hostPlaying)
+    {
+        if (unit.kind == ReturnMonitor::Transport::stop)
+            internalRunning = false;
+        else if (! internalRunning)
+        {
+            if (unit.kind == ReturnMonitor::Transport::start)
+                internalPpq = 0.0;
+            internalRunning = true;
+        }
+    }
+    handledReturnTransport = unit.seq;
 
     BlockTime time;
     time.bpm = juce::jlimit (20.0, 999.0, bpm);

@@ -139,7 +139,7 @@ private:
     std::atomic<int> transportCommand { none };
     std::atomic<bool> realignRequest { false }, realignArmed { false };
     bool internalRunning = false;
-    juce::uint32 handledReturnStops = 0;
+    juce::uint32 handledReturnTransport = 0;
     double internalPpq = 0.0;
 
     // published for the panel
