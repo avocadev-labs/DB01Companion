@@ -165,7 +165,7 @@ float PanelControl::stepHeat (int k) const
     const auto c = cell (k);
     const bool playing = k == positionOnPage();
     if (playing)
-        return c.on ? 1.0f : 0.55f;
+        return c.on ? 1.0f : 0.85f;
     return c.on && viewPage() * panel::stepKeys + k < pattern().length ? 0.42f : 0.0f;
 }
 
