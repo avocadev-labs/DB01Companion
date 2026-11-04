@@ -1,6 +1,7 @@
 // ProcessorCheck: drives the real PluginProcessor without a host. Output = host MIDI (nothing reaches CoreMIDI),
-// the companion's own transport plays a pattern, and the notes, arming and state round trip are checked.
-// Exit code = number of failures.
+// the companion's own transport plays a pattern, and the notes, arming and state round trip are checked; then the
+// Avocado Bridge sequencer link is driven like AVO ROUTE's embedded panel does. Exit code = number of failures.
+#include "Bridge/SeqSession.h"
 #include "Plugin/Parameters.h"
 #include "Plugin/PluginProcessor.h"
 #include <iostream>
@@ -45,6 +46,107 @@ Counts run (db01::PluginProcessor& proc, int blocks)
     }
     return c;
 }
+
+/** What a bridge peer received; the newest state and steps read back by key / key index. */
+struct Peer
+{
+    std::vector<juce::OSCMessage> got;
+
+    int count (const char* address) const
+    {
+        return (int) std::count_if (got.begin(), got.end(),
+                                    [&] (const auto& m) { return m.getAddressPattern().toString() == address; });
+    }
+
+    juce::String field (const char* key) const
+    {
+        for (auto it = got.rbegin(); it != got.rend(); ++it)
+            if (it->getAddressPattern().toString() == db01::bridge::seq::address::state)
+                for (int i = 2; i + 1 < it->size(); i += 2)
+                    if ((*it)[i].getString() == key)
+                        return (*it)[i + 1].getString();
+        return {};
+    }
+
+    juce::String step (int k) const
+    {
+        for (auto it = got.rbegin(); it != got.rend(); ++it)
+            if (it->getAddressPattern().toString() == db01::bridge::seq::address::steps)
+                return (*it)[3 + k].getString();
+        return {};
+    }
+};
+
+juce::OSCMessage tokenOnly (const char* address, const char* token)
+{
+    juce::OSCMessage m { juce::OSCAddressPattern (address) };
+    m.addString (token);
+    return m;
+}
+
+juce::OSCMessage discover (const char* token, int port)
+{
+    auto m = tokenOnly (db01::bridge::address::discover, token);
+    m.addInt32 (port);
+    return m;
+}
+
+// Two remote panels (AVO ROUTE's embedded sequencer, twice) press the same processor as the face does.
+void bridgeChecks()
+{
+    using namespace db01::bridge;
+    db01::PluginProcessor proc;
+    proc.setOutput (db01::PluginProcessor::Output::host, "DB-01");
+    proc.prepareToPlay (48000.0, 512);
+    std::map<int, Peer> peers; // outlives the session: its destructor says bye through the hook
+    SeqSession session (proc, "Test");
+    session.sendHook = [&] (int port, const juce::OSCMessage& m) { peers[port].got.push_back (m); };
+
+    session.handle (tokenOnly (seq::address::subscribe, "a"));
+    check (session.getRemoteCount() == 0, "bridge: a subscribe before discover is ignored");
+    session.handle (discover ("a", 47901));
+    session.handle (discover ("b", 47902));
+    check (peers[47901].count (address::hello) == 1, "bridge: discover is answered with hello");
+    session.handle (tokenOnly (seq::address::subscribe, "a"));
+    session.handle (tokenOnly (seq::address::subscribe, "b"));
+    session.handle (tokenOnly (seq::address::subscribe, "a"));
+    auto& a = peers[47901];
+    auto& b = peers[47902];
+    check (a.count (seq::address::device) == 1 && a.count (seq::address::legends) == 1 && a.field ("mode") == "none"
+               && a.step (0).startsWith ("0 48 50"),
+           "bridge: subscribe gets device, legends, state and the visible steps");
+
+    session.handle (seq::makePress ("a", "key", 2, 120, "-"));
+    session.handle (tokenOnly (seq::address::release, "a"));
+    check (proc.patterns().pattern (0).steps[2].on && a.step (2).startsWith ("1 "),
+           "bridge: a press turns the step on through PatternEditor");
+    session.tick();
+    check (b.step (2).startsWith ("1 "), "bridge: the other panel sees the edit on the next tick");
+
+    session.handle (seq::makePress ("b", "key", 2, 120, "-"));
+    session.handle (juce::OSCMessage (juce::OSCAddressPattern (seq::address::drag), juce::String ("b"), 100.0f));
+    session.handle (tokenOnly (seq::address::release, "b"));
+    check (proc.patterns().pattern (0).steps[2].note == 53 && proc.patterns().pattern (0).steps[2].on,
+           "bridge: dragging a step up 20 panel units raises it 5 semitones and keeps it on");
+
+    session.handle (seq::makePress ("a", "shift", 0, 90, "-"));
+    check (a.field ("mode") == "shift" && b.field ("mode") == "none", "bridge: SHIFT is per panel");
+    session.handle (seq::makePress ("a", "key", 14, 120, "-"));
+    check (a.field ("mode") == "bank", "bridge: SHIFT + key 15 opens BANK");
+    session.handle (seq::makePress ("a", "key", 3, 120, "-"));
+    session.handle (tokenOnly (seq::address::release, "a"));
+    check (proc.paramInt (db01::params::bank) == 3 && a.field ("mode") == "none" && a.field ("bank") == "3",
+           "bridge: picking a bank sets the parameter and leaves the mode");
+
+    session.handle (seq::makePress ("a", "play", 0, 90, "-"));
+    run (proc, 2);
+    session.tick();
+    check (proc.playState().running && a.field ("running") == "1" && a.field ("lampPlay") == "red",
+           "bridge: PLAY runs the companion's own transport and the panel shows it");
+
+    session.handle (tokenOnly (address::leave, "b"));
+    check (session.getRemoteCount() == 1, "bridge: leave drops the remote panel");
+}
 } // namespace
 
 int main()
@@ -87,6 +189,7 @@ int main()
     check (restored.output() == db01::PluginProcessor::Output::host && restored.paramInt (db01::params::transpose) == 12,
            "routing and parameters survive save / load");
 
+    bridgeChecks();
     std::cout << (failures == 0 ? "ALL CHECKS PASSED" : "CHECKS FAILED") << std::endl;
     return failures;
 }

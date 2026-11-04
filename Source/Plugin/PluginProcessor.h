@@ -9,6 +9,11 @@
 
 namespace db01
 {
+namespace bridge
+{
+    class SeqSession;
+}
+
 /** The DB-01 Companion: a 64-step, 8-slot sequencer that plays the DB-01 over MIDI, plus its pattern select, mod
     wheel, bend and transport. Notes are timed on the audio thread against the host's playhead, or against the
     companion's own transport while the host is stopped (and in the standalone app). Silent stereo output. */
@@ -106,6 +111,9 @@ public:
     /** Re-reads Identity and reopens ports that came back. Called by the panel's slow poll. */
     void refreshRouting();
 
+    /** The Avocado Bridge sequencer link (AVO ROUTE's embedded panel); null when every bridge port is taken. */
+    const bridge::SeqSession* seqBridge() const noexcept { return seqSession.get(); }
+
 private:
     struct ShortMessage
     {
@@ -159,6 +167,9 @@ private:
     bool returnChosenByUser = false;
     int heldNote = -1;
     juce::Array<int> keyboardNotes;
+
+    // last: remote panels press through the processor, so they go first
+    std::unique_ptr<bridge::SeqSession> seqSession;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
 };

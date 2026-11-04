@@ -20,3 +20,11 @@
   only Roboto), so `Gui/DbFont` draws the squared, chamfered letters as strokes. Printed labels use it; changing
   status text stays in Arial for legibility at the 8.5 px floor.
 - **State format = the Max device's blob**, so pattern sets can move between the two.
+- **Panel input lives in `Engine/PanelControl`, not in the face.** What a press, drag, wheel notch or SHIFT layer
+  does is GUI-free, one instance per surface. The editor's PanelView and every remote panel on the Avocado Bridge
+  (AVO ROUTE's embedded sequencer) drive their own PanelControl against the one processor, so there is a single
+  pattern, a single engine and a single MIDI sender however many surfaces are open.
+- **Remote panels press controls; they never send MIDI or hold a pattern.** The sequencer extension
+  (`docs/AVOCADO_BRIDGE.md`) carries face presses in and display-ready state out (the instance formats every word
+  and 7-segment cell), so a peer cannot drift from the face. It lives in the processor, so it works with the window
+  closed.

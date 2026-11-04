@@ -28,6 +28,8 @@ set(CORE_SOURCES
     Source/Core/MidiBytes.cpp
     Source/Core/StateCodec.cpp
     Source/Core/PanelModel.cpp
+    Source/Bridge/BridgeProtocol.cpp
+    Source/Bridge/SeqProtocol.cpp
     Source/Engine/StepPlayer.cpp
     Source/Engine/PatternEditor.cpp
     Source/Routing/IdentityAssignment.cpp
@@ -38,6 +40,7 @@ set(APP_SOURCES
     Source/Plugin/Parameters.cpp
     Source/Plugin/PluginProcessor.cpp
     Source/Engine/PanelControl.cpp
+    Source/Bridge/SeqSession.cpp
     Source/Gui/DbFont.cpp
     Source/Gui/Draw.cpp
     Source/Gui/MenuBarItem.cpp
@@ -77,6 +80,7 @@ target_compile_definitions(DB01Companion PUBLIC ${COMMON_DEFINITIONS})
 target_link_libraries(DB01Companion
     PRIVATE
         juce::juce_audio_utils
+        juce::juce_osc
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
@@ -93,13 +97,15 @@ target_sources(DB01Tests PRIVATE
     tests/StateCodecTests.cpp
     tests/StepPlayerTests.cpp
     tests/PanelModelTests.cpp
-    tests/RoutingTests.cpp)
+    tests/RoutingTests.cpp
+    tests/SeqProtocolTests.cpp)
 target_include_directories(DB01Tests PRIVATE Source)
 target_compile_definitions(DB01Tests PRIVATE ${COMMON_DEFINITIONS} JUCE_UNIT_TESTS=1)
 target_link_libraries(DB01Tests
     PRIVATE
         juce::juce_audio_devices
         juce::juce_events
+        juce::juce_osc
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
@@ -114,6 +120,7 @@ target_compile_options(PanelSnapshot PRIVATE -Werror)
 target_link_libraries(PanelSnapshot
     PRIVATE
         juce::juce_audio_utils
+        juce::juce_osc
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
@@ -127,6 +134,7 @@ target_compile_options(ProcessorCheck PRIVATE -Werror)
 target_link_libraries(ProcessorCheck
     PRIVATE
         juce::juce_audio_utils
+        juce::juce_osc
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)

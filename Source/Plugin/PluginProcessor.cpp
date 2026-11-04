@@ -1,4 +1,5 @@
 #include "Plugin/PluginProcessor.h"
+#include "Bridge/SeqSession.h"
 #include "Gui/PluginEditor.h"
 #include "Plugin/Parameters.h"
 #include "Routing/IdentityAssignment.h"
@@ -20,6 +21,10 @@ PluginProcessor::PluginProcessor()
     direct.remember (directPortName);
     direct.openByName (directPortName);
     refreshRouting();
+    // AVO ROUTE's embedded panel presses this processor through the bridge; without a free port it simply can't.
+    seqSession = std::make_unique<bridge::SeqSession> (*this, getWrapperTypeDescription (wrapperType));
+    if (! seqSession->start())
+        seqSession.reset();
 }
 
 PluginProcessor::~PluginProcessor() = default;

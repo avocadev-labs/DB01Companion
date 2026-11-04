@@ -23,6 +23,8 @@ Erica publishes no font file (their site serves only Roboto), so the glyphs are 
 - Return path: listens on the interface Identity assigns to the DB-01 (or one chosen in ROUTE) for the unit's own
   Start/Stop/clock; the face greys out with the cause when the DB-01 can't be reached.
 - Nothing from the panel or restored parameters is sent in the first second after loading.
+- AVO ROUTE shows the sequencer in its Mixer (DB-01 selected) over the Avocado Bridge: same pattern, same
+  engine, presses only; MIDI still leaves only from here. Each instance binds one port of 47400-47431.
 
 ## Commands
 
@@ -46,6 +48,8 @@ Shift = SHIFT layer, Shift+Enter = keyboard mode (Live's layout, Z/X octave, Esc
 - `Source/Core` pure rules: pattern, MIDI bytes, state codec (the M4L blob format), panel model.
 - `Source/Engine` StepPlayer (audio thread) and PatternEditor (message thread).
 - `Source/Routing` direct CoreMIDI output, Identity reader, return monitor.
+- `Source/Engine/PanelControl` what a press on the face does (GUI-free, one per surface).
+- `Source/Bridge` Avocado Bridge v1 + sequencer extension: AVO ROUTE's embedded panel (`docs/AVOCADO_BRIDGE.md`).
 - `Source/Plugin` processor + parameters. `Source/Gui` face, DB lettering, PERF window, editor.
 - `tests/` unit tests + `ProcessorCheck`; `tools/PanelSnapshot`; `docs/` MIDI facts and decisions.
 
