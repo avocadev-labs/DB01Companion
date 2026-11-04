@@ -32,6 +32,9 @@ public:
 
     Snapshot snapshot() const;
 
+    /** How many MIDI Stops the DB-01 has sent since construction. Lock-free, so the audio thread can poll it. */
+    juce::uint32 stopCount() const noexcept { return stops.load(); }
+
     /** One received message turned into the facts above. Public for the unit tests. */
     void handle (const juce::MidiMessage& message, double nowMs);
 
@@ -45,6 +48,7 @@ private:
     juce::String state, last;
     std::atomic<double> stateAt { -1.0e12 }, clockAt { -1.0e12 }, heardAt { -1.0e12 }, clockBpm { 0.0 };
     std::atomic<juce::uint64> messages { 0 };
+    std::atomic<juce::uint32> stops { 0 };
 
     // clock tempo: the time of the pulse 24 pulses ago (one quarter note), kept in a ring
     std::array<double, 25> pulses {};

@@ -275,6 +275,12 @@ BlockTime PluginProcessor::blockTime (int numSamples)
     else if (command == cont)
         internalRunning = true;
 
+    // The DB-01's own STOP key halts the companion too. Pause only, never rewind: the interface may echo our Stop back.
+    const auto returnStops = returns.stopCount();
+    if (returnStops != handledReturnStops)
+        internalRunning = false;
+    handledReturnStops = returnStops;
+
     BlockTime time;
     time.bpm = juce::jlimit (20.0, 999.0, bpm);
     time.sampleRate = sampleRate;

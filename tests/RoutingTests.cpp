@@ -34,6 +34,11 @@ public:
             expectWithinAbsoluteError (s.clockBpm, 120.0, 0.1);
             expectEquals (s.last, juce::String ("note C2 ch1"));
             expectEquals (s.heardAt, 700.0);
+            expectEquals ((int) monitor.stopCount(), 0);
+            monitor.handle (juce::MidiMessage::midiStop(), 800);
+            monitor.handle (juce::MidiMessage::midiContinue(), 900);
+            monitor.handle (juce::MidiMessage::midiStop(), 1000);
+            expectEquals ((int) monitor.stopCount(), 2);
         }
 
         beginTest ("editor: edits bump the revision and republish; paste needs a copy");

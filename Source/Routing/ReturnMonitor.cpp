@@ -99,6 +99,8 @@ void ReturnMonitor::handle (const juce::MidiMessage& m, double nowMs)
         const juce::SpinLock::ScopedLockType lock (textLock);
         state = m.isMidiStart() ? "start" : m.isMidiContinue() ? "continue" : "stop";
         stateAt = nowMs;
+        if (m.isMidiStop())
+            stops.fetch_add (1);
         return;
     }
     if (m.isActiveSense() || m.isSysEx())
