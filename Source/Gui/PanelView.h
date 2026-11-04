@@ -20,6 +20,7 @@ public:
 
     std::function<void (juce::Point<int>)> onRoute;  ///< ROUTE pressed: show the output menu at this point
     std::function<void()> onPerf;                    ///< PERF pressed
+    std::function<void()> onMonitor;                 ///< MON pressed
 
     /** What the PERF window shows, derived from the same state as the face. */
     struct PerfFields

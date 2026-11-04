@@ -243,6 +243,8 @@ seq::Fields SeqSession::stateFields (const PanelControl& c, double now) const
         { "seq", flag (proc.paramBool (params::seq)) },
         { "follow", flag (proc.paramBool (params::follow)) },
         { "autopc", flag (proc.paramBool (params::autoPc)) },
+        { "pcbar", flag (proc.paramBool (params::pcBar)) },
+        { "pcqueued", flag (proc.patternSendQueued()) },
         { "resync", flag (proc.resyncPending()) },
         { "bank", juce::String (bank) },
         { "pattern", juce::String (ptn) },

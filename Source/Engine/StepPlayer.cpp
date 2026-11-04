@@ -31,6 +31,16 @@ EventTable EventTable::fromPattern (const Pattern& p)
     return table;
 }
 
+int StepPlayer::patternSendOffset (const BlockTime& time)
+{
+    constexpr double lead = 0.25; // one 16th, in quarter notes
+    double sendAt = std::floor (time.ppqStart / ppqPerBar + 1.0) * ppqPerBar - lead;
+    if (sendAt < time.ppqStart - jumpTolerance)
+        sendAt += ppqPerBar;
+    const double ppqEnd = time.ppqStart + time.numSamples / time.sampleRate * time.bpm / 60.0;
+    return sendAt < ppqEnd ? offsetOf (std::max (sendAt, time.ppqStart), time) : -1;
+}
+
 int StepPlayer::offsetOf (double ppq, const BlockTime& time)
 {
     const double samples = (ppq - time.ppqStart) * 60.0 / time.bpm * time.sampleRate;

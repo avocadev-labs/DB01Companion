@@ -109,6 +109,7 @@ public:
     juce::String stateKey() const;
 
     std::function<void()> onPerf;  ///< PERF pressed (a face that has the window)
+    std::function<void()> onMonitor;  ///< MON pressed (a face that has the window)
 
 private:
     struct Drag

@@ -58,6 +58,12 @@ public:
     /** @returns the step inside the pattern length that sounds now, or -1 while stopped */
     int currentStep() const noexcept { return position; }
 
+    /** Where a BAR-timed pattern change goes: one 16th before the next bar line, because the DB-01 needs the
+        Program Change to arrive before its pattern restarts (sent on the line it lands a loop late).
+        @param time  this block, running
+        @returns the sample offset in this block, or -1 when the send point falls in a later block */
+    static int patternSendOffset (const BlockTime& time);
+
 private:
     struct PendingOff
     {

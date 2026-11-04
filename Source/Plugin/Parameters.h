@@ -16,6 +16,7 @@ inline constexpr const char* channel = "channel";
 inline constexpr const char* bank = "bank";
 inline constexpr const char* pattern = "pattern";
 inline constexpr const char* autoPc = "autopc";
+inline constexpr const char* pcBar = "pcbar";      // pattern changes wait for the send point before the next bar
 inline constexpr const char* mod = "mod";
 inline constexpr const char* bend = "bend";
 inline constexpr const char* tempo = "tempo";         // the companion's own tempo, when the host gives none

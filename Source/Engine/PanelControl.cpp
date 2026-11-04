@@ -311,22 +311,24 @@ void PanelControl::down (const juce::String& id, int arg, float y, Mods mods)
         proc.setParam (params::slot, (float) juce::jlimit (1, config::slots, slot + 1 + (id == "octup" ? 1 : -1)));
     else if (id == "octdown" || id == "octup")
         proc.patterns().shiftOctave (slot, id == "octup" ? 1 : -1);
-    else if (id == "clock" || id == "seq" || id == "follow" || id == "autopc")
+    else if (id == "clock" || id == "seq" || id == "follow" || id == "autopc" || id == "pcbar")
     {
-        const char* param = id == "clock" ? params::clock : id == "seq" ? params::seq : id == "follow" ? params::follow : params::autoPc;
+        const char* param = id == "clock" ? params::clock : id == "seq" ? params::seq : id == "follow" ? params::follow
+                          : id == "autopc" ? params::autoPc : params::pcBar;
         proc.setParam (param, proc.paramBool (param) ? 0.0f : 1.0f);
     }
     else if (id == "realign")
         proc.resync();
     else if (id == "perf" && onPerf)
         onPerf();
+    else if (id == "mon" && onMonitor)
+        onMonitor();
     else if (id == "bankbtn")
         proc.setParam (params::bank, (float) arg);
     else if (id == "bar")
         proc.setParam (params::page, (float) arg + 1);
     else if (id == "sendpc")
-        proc.send (midibytes::patternSelect (proc.paramInt (params::channel), proc.paramInt (params::bank),
-                                             proc.paramInt (params::pattern)));
+        proc.requestPatternSend();
     else if (id == "panic")
         proc.send (midibytes::panic (proc.paramInt (params::channel)));
     else if (id == "chdown" || id == "chup")

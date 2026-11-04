@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Routing/MidiLog.h"
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <atomic>
 
@@ -23,7 +24,8 @@ public:
         juce::String last;            ///< short description of the last channel message
     };
 
-    ReturnMonitor();
+    /** @param logTo  also records every received message for the MON window (may be null) */
+    explicit ReturnMonitor (MidiLog* logTo = nullptr);
     ~ReturnMonitor() override;
 
     /** Opens the input with this name (or closes it for an empty one). Message thread only.
@@ -52,6 +54,7 @@ public:
 private:
     void handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage& message) override;
 
+    MidiLog* log;
     std::unique_ptr<juce::MidiInput> input;
     juce::String inputName;
 

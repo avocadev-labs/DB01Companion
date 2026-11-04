@@ -215,6 +215,22 @@ void PluginProcessor::drainPanelQueue (juce::MidiBuffer& out, bool armed)
     take (scope.startIndex2, scope.blockSize2);
 }
 
+void PluginProcessor::sendPendingPattern (juce::MidiBuffer& out, const BlockTime& time, bool armed, int channel)
+{
+    if (patternRequest.exchange (false))
+        patternPending = true;
+    if (patternPending && armed)
+    {
+        const int at = paramBool (params::pcBar) && time.running ? StepPlayer::patternSendOffset (time) : 0;
+        if (at >= 0)
+        {
+            addBytes (out, midibytes::patternSelect (channel, paramInt (params::bank), paramInt (params::pattern)), at);
+            patternPending = false;
+        }
+    }
+    patternQueued = patternPending;
+}
+
 void PluginProcessor::sendParameterChanges (juce::MidiBuffer& out, bool armed, int channel)
 {
     const double mod = paramFloat (params::mod);
@@ -226,7 +242,7 @@ void PluginProcessor::sendParameterChanges (juce::MidiBuffer& out, bool armed, i
     if (armed && bend != lastBend)
         addBytes (out, midibytes::pitchBend (channel, bend), 0);
     if (armed && lastBank >= 0 && (bank != lastBank || ptn != lastPattern) && paramBool (params::autoPc))
-        addBytes (out, midibytes::patternSelect (channel, bank, ptn), 0);
+        patternPending = true;
     lastMod = mod;
     lastBend = bend;
     lastBank = bank;
@@ -347,6 +363,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     sendParameterChanges (outBuffer, armed, channel);
 
     const auto time = blockTime (buffer.getNumSamples());
+    sendPendingPattern (outBuffer, time, armed, channel);
     if (realignRequest.exchange (false))
         realignArmed = true;
     if (realignArmed && armed)
@@ -363,7 +380,10 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     stPosition = player.currentStep();
 
     if (! outBuffer.isEmpty())
+    {
         sentCount.fetch_add ((juce::uint64) outBuffer.getNumEvents());
+        log.logOut (outBuffer, nowMs());
+    }
     midi.clear();
     if (directOut.load())
         direct.push (outBuffer, sampleRate);

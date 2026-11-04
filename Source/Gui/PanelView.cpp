@@ -17,6 +17,7 @@ namespace
     constexpr float rules[] = { 264, 916, 1128 };
     constexpr float stripX = 1136, stripW = 116, syncH = 18, perfW = 40;
     constexpr float bankX = 926, bankY = 62, bankW = 20, bankH = 16, bankPitch = 23;
+    constexpr float pcKeyX = 1046, pcKeyW = 62;
     constexpr float linkDim = 0.45f, linkX = 760, linkY = 3, linkW = 290, linkH = 19;
     constexpr float shellDensityBase = 2.0f;
 
@@ -38,6 +39,10 @@ PanelView::PanelView (PluginProcessor& processor) : proc (processor), control (p
     control.onPerf = [this] {
         if (onPerf)
             onPerf();
+    };
+    control.onMonitor = [this] {
+        if (onMonitor)
+            onMonitor();
     };
     lastSent = proc.playState().sent;
     scanPorts();
@@ -99,12 +104,12 @@ juce::String PanelView::frameKey (double t) const
     juce::String key;
     key << (int) s << "|" << (blinks ? (int) std::floor (t / blinkMs) % 2 : -1) << "|" << play.position << "|"
         << panel::barBeat (play.songTime, play.numerator, play.denominator) << "|" << juce::String (play.bpm, 2) << "|"
-        << (int) play.hostTempo << (int) play.armed << "|" << (int) proc.resyncPending() << "|"
+        << (int) play.hostTempo << (int) play.armed << "|" << (int) proc.resyncPending() << (int) proc.patternSendQueued() << "|"
         << panel::confirmation (tr, t).text << "|" << link (t).reason << "|" << control.display (t).first << "|"
         << control.warningText (t) << "|" << control.stateKey() << "|" << (int) status.isOpen << status.deviceName << "|" << ret.inputName << "|" << ret.last << "|"
         << (int) (ret.clockBpm > 0 && t - ret.clockAt < panel::returnFreshMs * 4) << "|" << control.pattern().length;
     for (const auto* id : { params::page, params::follow, params::seq, params::clock, params::transpose, params::channel,
-                            params::bank, params::pattern, params::autoPc, params::bend, params::tempo })
+                            params::bank, params::pattern, params::autoPc, params::pcBar, params::bend, params::tempo })
         key << "|" << proc.paramFloat (id);
     key << "|" << proc.paramFloat (params::mod) << "|" << (int) proc.output() << proc.outputPortName();
     return key;
@@ -113,6 +118,7 @@ juce::String PanelView::frameKey (double t) const
 void PanelView::timerCallback()
 {
     const double t = juce::Time::getMillisecondCounterHiRes();
+    proc.midiLog().drain(); // keeps the rings empty, so the MON window opens on recent traffic
     if (--scanCountdown <= 0)
     {
         scanCountdown = scanEveryFrames;
@@ -484,7 +490,8 @@ void PanelView::drawRight (const Canvas& c, double t)
     const bool autoPc = proc.paramBool (params::autoPc);
     const float mod = proc.paramFloat (params::mod);
     const int bend = proc.paramInt (params::bend);
-    draw::roundKey (c, "sendpc", 1002, 37, "", "SEND", 0, colour::red, control.pressed ("sendpc", t));
+    draw::roundKey (c, "sendpc", 1002, 37, "", "SEND", proc.patternSendQueued() ? 1.0f : 0.0f, colour::amber,
+                    control.pressed ("sendpc", t));
     draw::roundKey (c, "autopc", 1036, 37, "", "AUTO", autoPc ? 1.0f : 0.0f, colour::amber, control.pressed ("autopc", t));
     draw::roundKey (c, "panic", 1070, 37, "", "PANIC", 0, colour::red, control.pressed ("panic", t));
     const auto modText = std::abs (mod - std::round (mod)) < 1.0e-3f ? juce::String ((int) std::lround (mod)) : juce::String (mod, 1);
@@ -502,6 +509,11 @@ void PanelView::drawRight (const Canvas& c, double t)
         draw::rectKey (c, "bankbtn", bankX + (float) b * bankPitch, bankY, bankW, bankH,
                        juce::String::charToString ((juce::juce_wchar) ('A' + b)), b == proc.paramInt (params::bank),
                        colour::red, control.pressed ("bankbtn" + juce::String (b), t), b);
+    // Pattern Control timing (SEND glows amber while a BAR-timed change waits) and the MIDI monitor
+    const bool atBar = proc.paramBool (params::pcBar);
+    draw::rectKey (c, "pcbar", pcKeyX, 88, pcKeyW, syncH, atBar ? "PC AT BAR" : "PC NOW", atBar, colour::amber,
+                   control.pressed ("pcbar", t));
+    draw::rectKey (c, "mon", pcKeyX, 110, pcKeyW, syncH, "MON", false, colour::amber, control.pressed ("mon", t));
 }
 
 // The shared SYNC/transport strip (same place, order and colours on every Avocado device).

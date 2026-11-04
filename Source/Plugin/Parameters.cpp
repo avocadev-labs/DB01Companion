@@ -38,6 +38,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (bool clockOnBy
     layout.add (intParam (pattern, "DB-01 Pattern", 0, config::patternsPerBank - 1, 0,
                           [] (int v, int) { return juce::String (v + 1); }));
     layout.add (boolParam (autoPc, "Auto PC", false));
+    layout.add (boolParam (pcBar, "PC at Bar", false));
     layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { mod, 1 }, "Mod",
                                                              juce::NormalisableRange<float> (0.0f, 127.0f), 0.0f));
     layout.add (intParam (bend, "Bend", -8192, 8191, 0));

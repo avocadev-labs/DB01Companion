@@ -94,6 +94,13 @@ public:
     /** RESYNC: resend the DB-01 pattern, restart the unit on the next bar (now, while stopped). */
     void resync();
     bool resyncPending() const noexcept { return realignRequest.load() || realignArmed.load(); }
+    /** SEND: Bank Select + Program Change for the chosen bank/pattern, now or (PC at Bar, while running) one 16th
+        before the next bar. Every request before it goes out collapses into one send. */
+    void requestPatternSend() noexcept { patternRequest = true; }
+    bool patternSendQueued() const noexcept { return patternQueued.load(); }
+
+    /** Everything sent to and heard from the DB-01, for the MON window. */
+    MidiLog& midiLog() noexcept { return log; }
 
     PlayState playState() const;
 
@@ -124,6 +131,7 @@ private:
     void publishTables();
     void drainPanelQueue (juce::MidiBuffer& out, bool armed);
     void sendParameterChanges (juce::MidiBuffer& out, bool armed, int channel);
+    void sendPendingPattern (juce::MidiBuffer& out, const BlockTime& time, bool armed, int channel);
     BlockTime blockTime (int numSamples);
     static void addBytes (juce::MidiBuffer& out, const midibytes::Bytes& bytes, int offset);
 
@@ -131,7 +139,8 @@ private:
     PatternEditor editor;
     StepPlayer player;
     DirectMidiOutput direct;
-    ReturnMonitor returns;
+    MidiLog log;
+    ReturnMonitor returns { &log };
 
     juce::SpinLock tableLock;
     std::array<EventTable, config::slots> sharedTables {};
@@ -149,6 +158,8 @@ private:
     std::atomic<bool> realignRequest { false }, realignArmed { false };
     bool internalRunning = false;
     juce::uint32 handledReturnTransport = 0;
+    std::atomic<bool> patternRequest { false }, patternQueued { false };
+    bool patternPending = false;
     double internalPpq = 0.0;
 
     // published for the panel

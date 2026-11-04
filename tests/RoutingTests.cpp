@@ -44,6 +44,25 @@ public:
             expectEquals ((int) monitor.lastTransport().seq, 4);
         }
 
+        beginTest ("MIDI log: both directions in time order, clock only counted");
+        {
+            MidiLog log;
+            juce::MidiBuffer out;
+            out.addEvent (juce::MidiMessage::controllerEvent (1, 32, 2), 0);
+            out.addEvent (juce::MidiMessage::programChange (1, 3), 0);
+            out.addEvent (juce::MidiMessage::midiClock(), 0);
+            log.logOut (out, 10);
+            log.logIn (juce::MidiMessage::midiStop(), 20);
+            log.logIn (juce::MidiMessage::midiClock(), 21);
+            const auto& h = log.drain();
+            expectEquals ((int) h.size(), 3);
+            expectEquals (MidiLog::describe (juce::MidiMessage (h[1].bytes.data(), h[1].size)), juce::String ("PC 3 ch1"));
+            expect (h[2].dir == MidiLog::Dir::in);
+            expectEquals (MidiLog::describe (juce::MidiMessage (h[2].bytes.data(), h[2].size)), juce::String ("Stop"));
+            expectEquals ((int) log.clocksOut(), 1);
+            expectEquals ((int) log.clocksIn(), 1);
+        }
+
         beginTest ("editor: edits bump the revision and republish; paste needs a copy");
         {
             PatternEditor editor;

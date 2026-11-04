@@ -1,30 +1,13 @@
 #include "Routing/ReturnMonitor.h"
-#include "Core/PanelModel.h"
 
 namespace db01
 {
 namespace
 {
     constexpr double clockGapMs = 500.0; // a pause this long between pulses restarts the tempo estimate
-
-    juce::String describe (const juce::MidiMessage& m)
-    {
-        const auto chan = " ch" + juce::String (m.getChannel());
-        if (m.isNoteOn())
-            return "note " + panel::noteName (m.getNoteNumber()) + chan;
-        if (m.isNoteOff())
-            return "off " + panel::noteName (m.getNoteNumber()) + chan;
-        if (m.isController())
-            return "CC" + juce::String (m.getControllerNumber()) + "=" + juce::String (m.getControllerValue()) + chan;
-        if (m.isProgramChange())
-            return "PC " + juce::String (m.getProgramChangeNumber()) + chan;
-        if (m.isPitchWheel())
-            return "bend" + chan;
-        return "0x" + juce::String::toHexString ((int) m.getRawData()[0]);
-    }
 } // namespace
 
-ReturnMonitor::ReturnMonitor() = default;
+ReturnMonitor::ReturnMonitor (MidiLog* logTo) : log (logTo) {}
 
 ReturnMonitor::~ReturnMonitor()
 {
@@ -71,7 +54,10 @@ ReturnMonitor::Snapshot ReturnMonitor::snapshot() const
 
 void ReturnMonitor::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage& message)
 {
-    handle (message, juce::Time::getMillisecondCounterHiRes());
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (log != nullptr)
+        log->logIn (message, now);
+    handle (message, now);
 }
 
 void ReturnMonitor::handle (const juce::MidiMessage& m, double nowMs)
@@ -106,6 +92,6 @@ void ReturnMonitor::handle (const juce::MidiMessage& m, double nowMs)
     if (m.isActiveSense() || m.isSysEx())
         return;
     const juce::SpinLock::ScopedLockType lock (textLock);
-    last = describe (m);
+    last = MidiLog::describe (m);
 }
 } // namespace db01

@@ -129,6 +129,16 @@ public:
                 if (e[i].bytes[2] > 0)
                     expect (e[i - 1].bytes[2] == 0 && e[i - 1].at == e[i].at, "off right before the next on");
         }
+
+        beginTest ("PC at Bar: one 16th before the next bar line, never after it has passed");
+        {
+            // 120 BPM at 48 kHz: one quarter note = 24000 samples
+            expectEquals (StepPlayer::patternSendOffset (block (3.5, 12000)), 6000);
+            expectEquals (StepPlayer::patternSendOffset (block (3.75, 512)), 0);
+            expectEquals (StepPlayer::patternSendOffset (block (0.0, 512)), -1);
+            expectEquals (StepPlayer::patternSendOffset (block (3.8, 12000)), -1, "too late for bar 2: waits for bar 3");
+            expectEquals (StepPlayer::patternSendOffset (block (7.5, 12000)), 6000);
+        }
     }
 };
 

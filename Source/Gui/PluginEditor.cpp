@@ -11,6 +11,7 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     addAndMakeVisible (panel);
     panel.onRoute = [this] (juce::Point<int> at) { showRouteMenu (at); };
     panel.onPerf = [this] { togglePerf(); };
+    panel.onMonitor = [this] { toggleMonitor(); };
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio (PanelView::width / PanelView::height);
     setResizeLimits (945, 127, 2520, 338);
@@ -52,6 +53,15 @@ void PluginEditor::togglePerf()
     perf->setVisible (! perf->isVisible());
     if (perf->isVisible())
         perf->toFront (false);
+}
+
+void PluginEditor::toggleMonitor()
+{
+    if (monitor == nullptr)
+        monitor = std::make_unique<MonitorWindow> (proc.midiLog());
+    monitor->setVisible (! monitor->isVisible());
+    if (monitor->isVisible())
+        monitor->toFront (false);
 }
 
 void PluginEditor::showRouteMenu (juce::Point<int> at)

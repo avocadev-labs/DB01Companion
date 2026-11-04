@@ -33,7 +33,8 @@ set(CORE_SOURCES
     Source/Engine/StepPlayer.cpp
     Source/Engine/PatternEditor.cpp
     Source/Routing/IdentityAssignment.cpp
-    Source/Routing/ReturnMonitor.cpp)
+    Source/Routing/ReturnMonitor.cpp
+    Source/Routing/MidiLog.cpp)
 
 set(APP_SOURCES
     Source/Routing/DirectMidiOutput.cpp
@@ -46,6 +47,7 @@ set(APP_SOURCES
     Source/Gui/MenuBarItem.cpp
     Source/Gui/PanelView.cpp
     Source/Gui/PerfView.cpp
+    Source/Gui/MonitorView.cpp
     Source/Gui/PluginEditor.cpp)
 
 set(COMMON_DEFINITIONS
