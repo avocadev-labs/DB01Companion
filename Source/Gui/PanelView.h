@@ -1,7 +1,7 @@
 #pragma once
 
+#include "Engine/PanelControl.h"
 #include "Gui/Draw.h"
-#include "Plugin/PluginProcessor.h"
 #include <map>
 
 namespace db01
@@ -45,39 +45,11 @@ public:
 private:
     using Canvas = draw::Canvas;
 
-    struct Cell
-    {
-        bool on = false;
-        int note = 48, gate = 50;
-    };
-
-    struct Drag
-    {
-        juce::String id;
-        int key = 0;
-        float y = 0;
-        int startNote = 0, startGate = 0, start = 0, last = -1;
-        bool gateMode = false, moved = false, added = false, wasSelected = false;
-    };
-
     void timerCallback() override;
     void scanPorts();
     juce::String frameKey (double t) const;
     bool animating (double t) const;
-
-    // what the face shows
-    const Pattern& pattern() const;
-    int viewPage() const;
-    Cell cell (int k) const;
-    int selectedOnPage() const;
-    int positionOnPage() const;
-    panel::Transport transport() const;
     panel::Link link (double t) const;
-    panel::View view() const;
-    float stepHeat (int k) const;
-    bool pressed (const juce::String& id, double t) const;
-    void show (const juce::String& kind, const juce::String& text);
-    void flashWarning (const juce::String& text);
 
     // drawing
     void buildShell (float density);
@@ -101,39 +73,19 @@ private:
     // input
     const draw::Hit* findHit (juce::Point<float> p) const;
     juce::Point<float> toPanel (juce::Point<float> p) const;
-    void click (const draw::Hit& h, const juce::MouseEvent& e);
-    void pressStepKey (int k);
-    void pressKey (int k, float y, bool gateMode);
-    void transportPress (const juce::String& id);
-    void setKeyboardMode (bool on);
-    void playKey (int note, bool on);
-    void shiftKeyboard (int by);
-    void runAction (const juce::String& action);
-    int encoderValue (const juce::String& id) const;
-    void setEncoder (const juce::String& id, int value);
-    void editStepNote (int k, int note);
-    void editStepGate (int k, int gate);
+    static PanelControl::Mods mods (const juce::ModifierKeys& m);
 
     PluginProcessor& proc;
+    PanelControl control;
     juce::Image shell;
     float shellDensity = 0;
     float scale = 1, offsetX = 0, offsetY = 0;
     std::vector<draw::Hit> hits;
 
-    panel::Mode mode = panel::Mode::none;
-    bool shiftHeld = false;
-    int kbBase = panel::keyboardBase;
-    juce::Array<int> held;
     std::map<int, int> typed;                 // key code -> note, so an octave change can't strand a note
-    std::map<juce::String, double> pressAt;
-    struct { juce::String text, kind; double at = -1.0e12; } display;
-    juce::String warning;
-    double warningAt = -1.0e12;
-    std::optional<Drag> drag;
 
     juce::uint64 lastSent = 0, lastReturnMessages = 0;
     double outAt = -1.0e12, inAt = -1.0e12;
-    std::map<juce::String, int> lastParams;   // to show a value when a parameter changes from anywhere
     panel::LinkFacts linkFacts;
     int scanCountdown = 0;
     juce::String lastKey;

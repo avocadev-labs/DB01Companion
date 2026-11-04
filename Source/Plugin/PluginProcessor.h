@@ -99,6 +99,7 @@ public:
     DirectMidiOutput::Status directStatus() const { return direct.getStatus(); }
 
     ReturnMonitor& returnPath() noexcept { return returns; }
+    const ReturnMonitor& returnPath() const noexcept { return returns; }
     /** The input the return path listens on: Identity's interface for the DB-01, or the user's choice. */
     juce::String returnInputName() const { return returnName; }
     void setReturnInput (const juce::String& name);

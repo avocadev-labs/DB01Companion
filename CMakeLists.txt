@@ -37,6 +37,7 @@ set(APP_SOURCES
     Source/Routing/DirectMidiOutput.cpp
     Source/Plugin/Parameters.cpp
     Source/Plugin/PluginProcessor.cpp
+    Source/Engine/PanelControl.cpp
     Source/Gui/DbFont.cpp
     Source/Gui/Draw.cpp
     Source/Gui/MenuBarItem.cpp
