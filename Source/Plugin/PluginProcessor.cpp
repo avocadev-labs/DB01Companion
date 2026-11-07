@@ -277,7 +277,9 @@ BlockTime PluginProcessor::blockTime (int numSamples)
             }
         }
 
-    // The companion's own transport, like the DB-01's keys: PLAY pauses / resumes, STOP again = back to the top.
+    // The companion's own transport: PLAY pauses / resumes in place, CONT resumes, STOP halts and rewinds to the
+    // top. The DB-01 firmware rewinds its sequencer on MIDI Start only (Stop halts in place, Continue resumes), so
+    // a playhead at 0 makes the StepPlayer send Start instead of Continue on the next PLAY: both restart from step 1.
     const auto command = transportCommand.exchange (none);
     if (hostPlaying)
         internalRunning = false;
@@ -289,10 +291,8 @@ BlockTime PluginProcessor::blockTime (int numSamples)
     }
     else if (command == stop)
     {
-        if (internalRunning)
-            internalRunning = false;
-        else
-            internalPpq = 0.0;
+        internalRunning = false;
+        internalPpq = 0.0;
     }
     else if (command == cont)
         internalRunning = true;

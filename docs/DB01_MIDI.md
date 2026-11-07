@@ -37,9 +37,9 @@ says what the device does with each item.
 | Note On / Off | Plays the voice. Held notes go on a stack with last/lowest/highest tracking. Velocity 0 = note off | M, FW | Sequencer and track MIDI |
 | Velocity | **Ignored**: only tested for 0. No accent from velocity | FW | Sends a fixed 100. No accent control (no MIDI path exists) |
 | Clock F8 | Drives the sequencer only when the clock source is MIDI; also feeds a tempo estimator | M, FW | Comes from Live's MIDI Sync to the "DB-01" port |
-| Start FA | Resets to step 1 and runs. Acted on only in sync mode 2 (inferred = CLK MID) | FW | Live transport ▶ |
-| Continue FB | Runs without resetting. Same sync-mode gate | FW | Live transport CONT |
-| Stop FC | Stops. Same sync-mode gate | FW | Live transport ■ |
+| Start FA | Resets to step 1 and runs. Acted on only in sync mode 2 (inferred = CLK MID) | FW | Live transport ▶; companion PLAY from the top (after STOP) |
+| Continue FB | Runs without resetting. Same sync-mode gate | FW | Live transport CONT; companion CONT, or PLAY after a pause |
+| Stop FC | Stops. Same sync-mode gate | FW | Live transport ■; companion STOP (which also rewinds its own playhead) and pause |
 | Song Position F2 | Ignored | FW | — |
 | Bank Select CC0 + CC32 | 14-bit bank, applied by the next Program Change | 1.07, FW | Sends CC0 = 0, CC32 = bank 0–7 (A–H) |
 | Program Change | With the bank selected: pattern 0–15. Acted on only if bank ≤ 15 and program ≤ 15 | 1.07, FW | PTN 1–16 + SEND / AUTO |

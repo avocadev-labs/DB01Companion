@@ -13,8 +13,9 @@ Erica publishes no font file (their site serves only Roboto), so the glyphs are 
 ## What it does
 
 - 8 slots x 64-step sequencer (note, gate, TIE), played sample-accurately on the audio thread against the host's
-  playhead, or against the companion's own transport while the host is stopped (PLAY pauses/resumes, STOP again =
-  top). Standalone always uses its own transport.
+  playhead, or against the companion's own transport while the host is stopped (PLAY pauses/resumes in place, STOP
+  halts and rewinds, so the next PLAY sends Start and the DB-01 restarts from step 1 too). Standalone always uses
+  its own transport.
 - DB-01 pattern select (CC0/CC32 + PC), 14-bit mod (CC1+33), bend, panic, RESYNC (Stop+Start on the next bar).
 - SYNC CLK: sends 24 ppqn clock + Start/Continue/Stop itself (on by default in the standalone, off in a DAW, where
   the host's MIDI Sync usually clocks the DB-01). Never use both.

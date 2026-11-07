@@ -19,6 +19,7 @@ void check (bool ok, const char* what)
 struct Counts
 {
     int noteOns = 0, noteOffs = 0, other = 0, firstNote = -1;
+    int starts = 0, continues = 0, stops = 0;
 };
 
 Counts run (db01::PluginProcessor& proc, int blocks)
@@ -41,7 +42,12 @@ Counts run (db01::PluginProcessor& proc, int blocks)
             else if (msg.isNoteOff())
                 ++c.noteOffs;
             else
+            {
                 ++c.other;
+                c.starts += msg.isMidiStart() ? 1 : 0;
+                c.continues += msg.isMidiContinue() ? 1 : 0;
+                c.stops += msg.isMidiStop() ? 1 : 0;
+            }
         }
     }
     return c;
@@ -174,12 +180,29 @@ int main()
     check (bar.noteOns == 2 && bar.noteOffs >= 2, "two notes per bar with their releases");
     check (proc.playState().running && proc.playState().companionTransport, "the companion's own transport runs");
 
+    // Transport against the DB-01 (SYNC CLK on): a pause keeps the place and resumes with Continue; STOP rewinds and
+    // the next PLAY goes out as Start, the only message that rewinds the unit's own sequencer.
+    proc.setParam (db01::params::clock, 1.0f);
     proc.pressPlay();
-    run (proc, 1);
-    check (! proc.playState().running && proc.playState().songTime > 0, "PLAY again pauses in place");
+    const auto paused = run (proc, 1);
+    check (! proc.playState().running && proc.playState().songTime > 0 && paused.stops == 1,
+           "PLAY again pauses in place and sends Stop");
+    proc.pressContinue();
+    const auto resumed = run (proc, 1);
+    check (proc.playState().running && resumed.continues == 1 && resumed.starts == 0,
+           "CONT resumes with Continue");
+    proc.pressStop();
+    const auto stopped = run (proc, 1);
+    check (! proc.playState().running && proc.playState().songTime < 1.0e-9 && stopped.stops == 1,
+           "STOP halts, sends Stop and returns to the top");
+    proc.pressPlay();
+    const auto restarted = run (proc, 1);
+    check (proc.playState().running && restarted.starts == 1 && restarted.continues == 0,
+           "PLAY after STOP sends Start, not Continue, so the DB-01 restarts from step 1 too");
+    proc.pressPlay();
     proc.pressStop();
     run (proc, 1);
-    check (proc.playState().songTime < 1.0e-9, "STOP while stopped returns to the top");
+    check (proc.playState().songTime < 1.0e-9, "STOP while paused returns to the top");
 
     juce::MemoryBlock state;
     proc.getStateInformation (state);
