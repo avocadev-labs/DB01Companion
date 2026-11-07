@@ -18,7 +18,7 @@ void check (bool ok, const char* what)
 
 struct Counts
 {
-    int noteOns = 0, noteOffs = 0, other = 0, firstNote = -1;
+    int noteOns = 0, noteOffs = 0, other = 0, firstNote = -1, clocks = 0, starts = 0, stops = 0;
 };
 
 Counts run (db01::PluginProcessor& proc, int blocks)
@@ -40,6 +40,12 @@ Counts run (db01::PluginProcessor& proc, int blocks)
             }
             else if (msg.isNoteOff())
                 ++c.noteOffs;
+            else if (msg.isMidiClock())
+                ++c.clocks;
+            else if (msg.isMidiStart() || msg.isMidiContinue())
+                ++c.starts;
+            else if (msg.isMidiStop())
+                ++c.stops;
             else
                 ++c.other;
         }
@@ -180,6 +186,35 @@ int main()
     proc.pressStop();
     run (proc, 1);
     check (proc.playState().songTime < 1.0e-9, "STOP while stopped returns to the top");
+
+    // CONTROL MODE: what leaves the engine, and that a switch never strands a note or doubles a clock
+    proc.setParam (db01::params::clock, 1);
+    proc.pressPlay();
+    const auto external = run (proc, 188);
+    // 188 blocks is a hair over one bar, so the next bar's first note may already be in
+    std::cout << "      external: ons " << external.noteOns << " clocks " << external.clocks << " starts " << external.starts
+              << " stops " << external.stops << "\n";
+    check (external.noteOns >= 2 && external.noteOns <= 3 && external.clocks >= 90 && external.starts == 1 && external.stops == 0,
+           "EXTERNAL: notes, clock and Start go out");
+    proc.setParam (db01::params::ctl, (float) db01::panel::ControlMode::clock);
+    const auto toClock = run (proc, 188);
+    check (toClock.noteOns == 0 && toClock.clocks >= 90 && external.noteOns + toClock.noteOns == external.noteOffs + toClock.noteOffs,
+           "CLOCK: no more notes, none left hanging, the clock keeps running");
+    proc.setParam (db01::params::ctl, (float) db01::panel::ControlMode::internal);
+    const auto toInternal = run (proc, 2);
+    check (toInternal.stops == 1 && ! proc.playState().running, "INTERNAL: one Stop goes out and the companion transport pauses");
+    proc.keyboardNote (60, true);
+    proc.keyboardNote (60, false);
+    const auto internal = run (proc, 188);
+    check (internal.noteOns + internal.clocks + internal.starts + internal.stops == 0, "INTERNAL: nothing goes out, keyboard notes included");
+    proc.setParam (db01::params::ctl, (float) db01::panel::ControlMode::external);
+    proc.pressPlay();
+    const auto back = run (proc, 188);
+    check (back.noteOns >= 1 && back.starts >= 1 && back.clocks >= 90, "EXTERNAL again: notes, Start and clock resume");
+    proc.pressStop();
+    run (proc, 2);
+    proc.pressStop();
+    run (proc, 1);
 
     juce::MemoryBlock state;
     proc.getStateInformation (state);

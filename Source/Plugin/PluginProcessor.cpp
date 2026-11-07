@@ -363,6 +363,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     outBuffer.clear();
 
     const bool armed = nowMs() >= armAtMs.load();
+    const bool ranBefore = stRunning.load();
     const int channel = paramInt (params::channel);
     if (channel != lastChannel)
     {
@@ -397,9 +398,9 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     if (out.notes != lastSending.notes || out.clock != lastSending.clock)
     {
         player.releaseAll (channel, outBuffer, 0);
-        if (lastSending.clock && ! out.clock && time.running)
+        if (lastSending.clock && ! out.clock && (time.running || ranBefore))
             addBytes (outBuffer, { 0xFC }, 0);
-        if (! lastSending.clock && out.clock && time.running)
+        if (! lastSending.clock && out.clock && ranBefore)
             player.requestRealign();
         lastSending = out;
     }
