@@ -304,4 +304,52 @@ Link linkStatus (const LinkFacts& f, double now)
     }
     return up;
 }
+Sending sending (ControlMode mode, bool seqParam, bool clockParam)
+{
+    switch (mode)
+    {
+        case ControlMode::internal: return { false, false };
+        case ControlMode::external: return { seqParam, clockParam };
+        case ControlMode::clock: return { false, true };
+    }
+    return {};
+}
+
+juce::String controlModeName (ControlMode mode)
+{
+    return mode == ControlMode::internal ? "INTERNAL" : mode == ControlMode::external ? "EXTERNAL" : "CLOCK";
+}
+
+juce::String controlModeArrow (ControlMode mode)
+{
+    return mode == ControlMode::internal ? utf8 ("DB-01 → MAC")
+         : mode == ControlMode::external ? utf8 ("MAC → DB-01")
+                                         : utf8 ("MAC SYNC → DB-01");
+}
+
+juce::String controlModeLine (ControlMode mode)
+{
+    return mode == ControlMode::internal ? utf8 ("HARDWARE SEQUENCER — MIDI CAPTURE")
+         : mode == ControlMode::external ? utf8 ("KEYBOARD MODE REQUIRED — SHIFT + PLAY")
+                                         : utf8 ("EXTERNAL MIDI CLOCK — INTERNAL PATTERNS");
+}
+
+std::optional<ControlMode> smartSuggestion (const SmartFacts& f)
+{
+    const auto out = sending (f.mode, f.seqParam, f.clockParam);
+    if (f.hardwareNotesFresh && ! (out.notes && f.companionRunning) && f.mode != ControlMode::internal)
+        return ControlMode::internal;
+    if (f.mode == ControlMode::internal && f.companionRunning && f.seqParam)
+        return ControlMode::external;
+    if (f.mode == ControlMode::external && ! f.seqParam && f.clockParam)
+        return ControlMode::clock;
+    return std::nullopt;
+}
+
+juce::String smartReason (ControlMode suggested)
+{
+    return suggested == ControlMode::internal ? "THE DB-01 IS PLAYING NOTES"
+         : suggested == ControlMode::external ? "THE COMPANION SEQUENCER RUNS"
+                                              : "CLOCK ONLY IS SELECTED";
+}
 } // namespace db01::panel

@@ -78,12 +78,19 @@ void PluginProcessor::send (const midibytes::Bytes& bytes)
     }
 }
 
+panel::Sending PluginProcessor::sending() const
+{
+    return panel::sending (controlMode(), paramBool (params::seq), paramBool (params::clock));
+}
+
 void PluginProcessor::holdNote (int note)
 {
     const int n = juce::jlimit (0, 127, note + paramInt (params::transpose));
     if (n == heldNote)
         return;
     releaseHeldNote();
+    if (! sending().notes) // INTERNAL / CLOCK: the unit plays its own notes, we add none
+        return;
     send (midibytes::noteOn (paramInt (params::channel), n));
     heldNote = n;
 }
@@ -100,7 +107,7 @@ void PluginProcessor::keyboardNote (int note, bool on)
 {
     if (note < 0 || note > 127)
         return;
-    if (on && ! keyboardNotes.contains (note))
+    if (on && ! keyboardNotes.contains (note) && sending().notes)
     {
         keyboardNotes.add (note);
         send (midibytes::noteOn (paramInt (params::channel), note));
@@ -279,6 +286,13 @@ BlockTime PluginProcessor::blockTime (int numSamples)
 
     // The companion's own transport, like the DB-01's keys: PLAY pauses / resumes, STOP again = back to the top.
     const auto command = transportCommand.exchange (none);
+    const auto mode = controlMode();
+    if (mode != lastMode)
+    {
+        if (mode == panel::ControlMode::internal)
+            internalRunning = false;
+        lastMode = mode;
+    }
     if (hostPlaying)
         internalRunning = false;
     else if (command == play)
@@ -377,8 +391,19 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     if (const juce::SpinLock::ScopedTryLockType lock (tableLock); lock.isLocked())
         audioTable = sharedTables[(size_t) juce::jlimit (0, config::slots - 1, paramInt (params::slot) - 1)];
 
-    player.render (time, audioTable, paramInt (params::transpose), channel, paramBool (params::clock),
-                   paramBool (params::seq), outBuffer);
+    // CONTROL MODE gates what goes out. A change never strands a note; losing the clock while running stops the
+    // unit cleanly, gaining it while running realigns it at the next bar (Stop + Start).
+    const auto out = sending();
+    if (out.notes != lastSending.notes || out.clock != lastSending.clock)
+    {
+        player.releaseAll (channel, outBuffer, 0);
+        if (lastSending.clock && ! out.clock && time.running)
+            addBytes (outBuffer, { 0xFC }, 0);
+        if (! lastSending.clock && out.clock && time.running)
+            player.requestRealign();
+        lastSending = out;
+    }
+    player.render (time, audioTable, paramInt (params::transpose), channel, out.clock, out.notes, outBuffer);
     stPosition = player.currentStep();
 
     if (! outBuffer.isEmpty())

@@ -225,7 +225,7 @@ void PanelView::drawIdentity (const Canvas& c, double t)
         draw::wordmark (g, "DB-01", 13, 9, 12, colour::white, 1.45f);
         label (g, juce::String::fromUTF8 ("BASSLINE  \xc2\xb7  ERICA SYNTHS"), 12, 32, 6.5f, colour::dim);
         label (g, "CH", 12, 119, 7, colour::dim, Align::left);
-        label (g, juce::String::fromUTF8 ("DRAG \xe2\x86\x95 NOTE \xc2\xb7 CMD-DRAG GATE \xc2\xb7 SHIFT + KEY = LEGEND"), 12, 154,
+        label (g, juce::String::fromUTF8 ("DRAG \xe2\x86\x95 NOTE \xc2\xb7 CMD-DRAG GATE \xc2\xb7 \xe2\x8c\x98 WHEEL = OCTAVE \xc2\xb7 SHIFT + KEY = LEGEND"), 12, 154,
               6.5f, colour::dim, Align::left, rules[0] - 18);
         return;
     }

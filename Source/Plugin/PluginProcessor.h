@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/MidiBytes.h"
+#include "Core/PanelModel.h"
 #include "Engine/PatternEditor.h"
 #include "Plugin/NoteLinkTimer.h"
 #include "Engine/StepPlayer.h"
@@ -106,6 +107,10 @@ public:
 
     PlayState playState() const;
 
+    /** CONTROL MODE (params::ctl) and what it lets the engine send. */
+    panel::ControlMode controlMode() const { return (panel::ControlMode) juce::jlimit (0, 2, paramInt ("ctl")); }
+    panel::Sending sending() const;
+
     Output output() const noexcept { return directOut.load() ? Output::direct : Output::host; }
     /** @param portName CoreMIDI destination name for Output::direct ("DB-01" = Identity's port) */
     void setOutput (Output mode, const juce::String& portName);
@@ -160,6 +165,7 @@ private:
     std::atomic<int> transportCommand { none };
     std::atomic<bool> realignRequest { false }, realignArmed { false };
     bool internalRunning = false;
+    panel::ControlMode lastMode = panel::ControlMode::external;
     juce::uint32 handledReturnTransport = 0;
     std::atomic<bool> patternRequest { false }, patternQueued { false };
     bool patternPending = false;
@@ -180,6 +186,7 @@ private:
     juce::String directPortName { config::portName };
     juce::String returnName;
     bool returnChosenByUser = false;
+    panel::Sending lastSending;
     int heldNote = -1;
     juce::Array<int> keyboardNotes;
 

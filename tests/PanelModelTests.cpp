@@ -88,6 +88,37 @@ public:
             f.heardAt = 0;
             expect (linkStatus (f, 100).connected, "the DB-01 was just heard");
         }
+
+        beginTest ("control mode: what each mode may send");
+        {
+            expect (! sending (ControlMode::internal, true, true).notes && ! sending (ControlMode::internal, true, true).clock,
+                    "INTERNAL sends nothing");
+            expect (sending (ControlMode::external, true, false).notes && ! sending (ControlMode::external, true, false).clock,
+                    "EXTERNAL follows the keys");
+            expect (! sending (ControlMode::clock, true, false).notes && sending (ControlMode::clock, true, false).clock,
+                    "CLOCK sends only clock");
+            expectEquals (controlModeLine (ControlMode::external), juce::String::fromUTF8 ("KEYBOARD MODE REQUIRED — SHIFT + PLAY"));
+            expectEquals (controlModeArrow (ControlMode::internal), juce::String::fromUTF8 ("DB-01 → MAC"));
+        }
+
+        beginTest ("smart suggestion only points, never claims");
+        {
+            SmartFacts f;
+            expect (! smartSuggestion (f).has_value(), "external and idle fits");
+            f.hardwareNotesFresh = true;
+            expect (smartSuggestion (f) == ControlMode::internal, "the unit plays notes -> INTERNAL");
+            f.companionRunning = true;
+            expect (! smartSuggestion (f).has_value(), "while our notes run, the unit's notes are step entry");
+            f = {};
+            f.mode = ControlMode::internal;
+            f.companionRunning = true;
+            expect (smartSuggestion (f) == ControlMode::external, "our sequencer started -> EXTERNAL");
+            f = {};
+            f.seqParam = false;
+            expect (smartSuggestion (f) == ControlMode::clock, "clock only -> CLOCK");
+            f.mode = ControlMode::clock;
+            expect (! smartSuggestion (f).has_value());
+        }
     }
 };
 

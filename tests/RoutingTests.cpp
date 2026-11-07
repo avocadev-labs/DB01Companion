@@ -1,3 +1,4 @@
+#include "Core/PanelModel.h"
 #include "Engine/PatternEditor.h"
 #include "Routing/IdentityAssignment.h"
 #include "Routing/ReturnMonitor.h"
@@ -61,6 +62,27 @@ public:
             expectEquals (MidiLog::describe (juce::MidiMessage (h[2].bytes.data(), h[2].size)), juce::String ("Stop"));
             expectEquals ((int) log.clocksOut(), 1);
             expectEquals ((int) log.clocksIn(), 1);
+        }
+
+        beginTest ("MIDI log: activity marks per direction and kind");
+        {
+            MidiLog log;
+            juce::MidiBuffer out;
+            out.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0);
+            out.addEvent (juce::MidiMessage::midiClock(), 1);
+            log.logOut (out, 10);
+            log.logIn (juce::MidiMessage::midiStart(), 20);
+            log.logIn (juce::MidiMessage::noteOn (1, 62, (juce::uint8) 127), 30);
+            const auto o = log.activity (MidiLog::Dir::out);
+            expectEquals (o.noteAt, 10.0);
+            expectEquals (o.clockAt, 10.0);
+            expect (o.transportAt < 0, "nothing sent on the transport");
+            expectEquals (o.last, "note " + panel::noteName (60) + " ch1");
+            const auto i = log.activity (MidiLog::Dir::in);
+            expectEquals (i.transportAt, 20.0);
+            expectEquals (i.noteAt, 30.0);
+            expectEquals (i.last, "note " + panel::noteName (62) + " ch1 (DB-01)");
+            expect (log.activity (MidiLog::Dir::out).last.isNotEmpty() && ! log.activity (MidiLog::Dir::in).last.contains ("echo"));
         }
 
         beginTest ("editor: edits bump the revision and republish; paste needs a copy");

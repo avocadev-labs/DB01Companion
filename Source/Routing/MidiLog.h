@@ -43,6 +43,16 @@ public:
     /** A short readable form: "PC 3 ch1", "CC32=2 ch1", "note C2 ch1", "Start". */
     static juce::String describe (const juce::MidiMessage& message);
 
+    /** When each kind of message last passed in one direction, and the last non-clock one as text. A note-on heard
+        at any velocity but ours is tagged as the DB-01's own (its OUT sends 127; our notes echo back at
+        config::velocity through its THRU). Message thread. */
+    struct Activity
+    {
+        double noteAt = -1.0e12, clockAt = -1.0e12, transportAt = -1.0e12;
+        juce::String last;
+    };
+    Activity activity (Dir dir) const;
+
 private:
     struct Ring
     {
@@ -55,6 +65,13 @@ private:
 
     Ring inRing, outRing;
     std::atomic<juce::uint64> inClocks { 0 }, outClocks { 0 };
+    struct Marks
+    {
+        std::atomic<double> note { -1.0e12 }, clock { -1.0e12 }, transport { -1.0e12 };
+        std::atomic<juce::uint32> last { 0 };   // size << 24 | b0 << 16 | b1 << 8 | b2, 0 = nothing yet
+    };
+    Marks inMarks, outMarks;
+    static void mark (Marks& m, const juce::uint8* bytes, int size, double nowMs) noexcept;
     std::deque<Entry> history;
 };
 } // namespace db01

@@ -159,4 +159,32 @@ struct Link
 
 /** Strongest signal first; unknown counts as connected (the panel only greys out on evidence). */
 Link linkStatus (const LinkFacts& f, double now);
+
+// ------------------------------------------------------------------ control mode: what the companion is SET to do
+// A software setting only. It never changes, and never proves, the DB-01's own mode: notes reach the voice only in
+// the unit's keyboard / arpeggiator mode (SHIFT + PLAY on the unit; no MIDI message exists for it).
+enum class ControlMode { internal = 0, external = 1, clock = 2 };
+struct Sending
+{
+    bool notes = false;   ///< the pattern (and panel / keyboard notes) go out
+    bool clock = false;   ///< MIDI clock + Start / Continue / Stop go out
+};
+/** What the engine may send: INTERNAL nothing (the DB-01 is the master), EXTERNAL what the SYNC RUN / SYNC CLK keys
+    say, CLOCK only clock + transport for the unit's own patterns. */
+Sending sending (ControlMode mode, bool seqParam, bool clockParam);
+juce::String controlModeName (ControlMode mode);    // "INTERNAL"
+juce::String controlModeArrow (ControlMode mode);   // "DB-01 → MAC"
+juce::String controlModeLine (ControlMode mode);    // the reminder shown under the selector
+
+struct SmartFacts
+{
+    ControlMode mode = ControlMode::external;
+    bool hardwareNotesFresh = false;   ///< the DB-01 played notes itself just now (return path, its velocity)
+    bool companionRunning = false;
+    bool seqParam = true, clockParam = true;
+};
+/** SMART: the mode the observed activity points to, or nothing when the current one fits. Only ever a suggestion:
+    MIDI arriving does not prove the unit's mode, and MIDI sent does not prove it was received. */
+std::optional<ControlMode> smartSuggestion (const SmartFacts& f);
+juce::String smartReason (ControlMode suggested);
 } // namespace db01::panel

@@ -518,11 +518,12 @@ void PanelControl::wheel (const juce::String& id, int arg, int dir, Mods mods)
         setEncoder (id, encoderValue (id) + dir * encoders().at (id).step * (mods.shift ? 10 : 1));
     else if (id == "key" && currentMode == panel::Mode::none)
     {
+        // wheel = semitone, Command + wheel = octave, Option + wheel = gate
         const auto c = cell (arg);
-        if (mods.command)
+        if (mods.alt)
             editStepGate (arg, juce::jlimit (config::minGate, config::tieGate, c.gate + dir * 5));
         else
-            editStepNote (arg, juce::jlimit (0, 127, c.note + dir));
+            editStepNote (arg, juce::jlimit (0, 127, c.note + dir * (mods.command ? panel::octave : 1)));
     }
 }
 
