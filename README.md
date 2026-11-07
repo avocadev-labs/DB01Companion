@@ -40,7 +40,7 @@ Erica publishes no font file (their site serves only Roboto), so the glyphs are 
 ## Using it in Live
 
 Load "DB-01 Companion" (Plug-ins > Dorcula) on a MIDI track. With ROUTE = "DB-01" it plays the unit directly; set
-the DB-01 to CLK = MID and either turn SYNC CLK on, or keep Live's MIDI Sync to "DB-01" on, never both. Keyboard:
+the DB-01 to CLK = MID and either turn SYNC CLK on, or keep Live's MIDI Sync to "DB-01" on, never both. Keyboard: Space = PLAY,
 Shift = SHIFT layer, Shift+Enter = keyboard mode (Live's layout, Z/X octave, Esc leaves), Shift+arrows = rotate.
 
 ## Layout

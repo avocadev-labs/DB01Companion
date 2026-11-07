@@ -627,12 +627,18 @@ void PanelView::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
     repaint();
 }
 
-// Keyboard mode: Shift + Enter toggles it, Esc leaves it; Live's computer-keyboard layout plays the DB-01.
+// Space = the PLAY key, as in Live. Keyboard mode: Shift + Enter toggles it, Esc leaves it; Live's computer-keyboard
+// layout plays the DB-01.
 bool PanelView::keyPressed (const juce::KeyPress& key)
 {
     const auto m = key.getModifiers();
     const auto mode = control.mode();
-    if (key.getKeyCode() == juce::KeyPress::returnKey && m.isShiftDown())
+    if (key.getKeyCode() == juce::KeyPress::spaceKey && ! m.isAnyModifierKeyDown())
+    {
+        control.down ("play", 0, 0.0f, {});
+        control.up();
+    }
+    else if (key.getKeyCode() == juce::KeyPress::returnKey && m.isShiftDown())
     {
         typed.clear();
         control.setKeyboardMode (mode != panel::Mode::keys);
