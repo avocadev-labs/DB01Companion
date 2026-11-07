@@ -242,14 +242,13 @@ Confirmation confirmation (const Transport& t, double now)
     if ((r.state == "start" || r.state == "continue") && ! t.playing)
         return { Level::conflict, "DB-01 OUT SAYS " + r.state.toUpperCase() + utf8 (" · TRANSPORT IS STOPPED") };
     if (r.state.isNotEmpty() && now - r.at < returnFreshMs)
-        return { Level::confirmed, "DB-01 OUT: " + r.state.toUpperCase() + utf8 (" ✓") };
+        return { Level::confirmed, "RETURN HEARD " + r.state.toUpperCase() + (t.clockOut ? utf8 (" · MAY BE OUR ECHO") : juce::String()) };
     if (clockLive)
-        return { Level::confirmed,
-                 "DB-01 OUT CLOCK " + juce::String (r.clockBpm, 1) + " BPM" + utf8 (" ✓") };
+        return { Level::confirmed, t.clockOut ? "RETURN CLOCK " + juce::String (r.clockBpm, 1) + utf8 (" BPM · MAY BE OUR THRU ECHO")
+                                              : "DB-01 OUT CLOCK " + juce::String (r.clockBpm, 1) + " BPM" };
     if (t.playing)
-        return { Level::silent, utf8 ("DB-01 OUT SILENT · CHECK CLK=MID / MCK") };
-    return { Level::confirmed, "DB-01 OUT: " + (r.state.isNotEmpty() ? r.state.toUpperCase() : juce::String ("IDLE"))
-                                   + " (LAST HEARD)" };
+        return { Level::silent, utf8 ("NOTHING ON THE RETURN · CHECK MOT / MCK") };
+    return { Level::confirmed, "RETURN LAST HEARD: " + (r.state.isNotEmpty() ? r.state.toUpperCase() : juce::String ("IDLE")) };
 }
 
 UnitState unitState (const Transport& t, double now)
@@ -260,9 +259,9 @@ UnitState unitState (const Transport& t, double now)
     const auto tone = s == RunState::playing ? Tone::playing : s == RunState::paused ? Tone::paused : Tone::off;
     switch (confirmation (t, now).level)
     {
-        case Level::confirmed: return { word, Tone::confirmed, false, "DB-01 CONFIRMS" };
-        case Level::conflict: return { word, Tone::pending, false, "DB-01 DISAGREES" };
-        case Level::silent: return { word, Tone::pending, true, "DB-01 OUT SILENT" };
+        case Level::confirmed: return { word, Tone::confirmed, false, "RETURN HEARD" };
+        case Level::conflict: return { word, Tone::pending, false, "DB-01 OUT DIFFERS" };
+        case Level::silent: return { word, Tone::pending, true, "NO RETURN" };
         case Level::none: break;
     }
     return { word, tone, true, utf8 ("ASSUMED · NO REPLY") };
@@ -324,7 +323,7 @@ juce::String controlModeArrow (ControlMode mode)
 {
     return mode == ControlMode::internal ? utf8 ("DB-01 → MAC")
          : mode == ControlMode::external ? utf8 ("MAC → DB-01")
-                                         : utf8 ("MAC SYNC → DB-01");
+                                         : utf8 ("SYNC → DB-01");
 }
 
 juce::String controlModeLine (ControlMode mode)

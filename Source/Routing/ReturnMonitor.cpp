@@ -46,6 +46,7 @@ ReturnMonitor::Snapshot ReturnMonitor::snapshot() const
     s.clockBpm = clockBpm.load();
     s.clockAt = clockAt.load();
     s.heardAt = heardAt.load();
+    s.hardwareNoteAt = hardwareNoteAt.load();
     s.messages = messages.load();
     const juce::SpinLock::ScopedLockType lock (textLock);
     s.state = state;
@@ -93,7 +94,10 @@ void ReturnMonitor::handle (const juce::MidiMessage& m, double nowMs)
     if (m.isActiveSense() || m.isSysEx())
         return;
     if (m.isNoteOn() && m.getVelocity() != config::velocity)
+    {
+        hardwareNoteAt = nowMs;
         pushHardwareNote ({ m.getNoteNumber(), m.getChannel(), nowMs });
+    }
     const juce::SpinLock::ScopedLockType lock (textLock);
     last = MidiLog::describe (m);
 }

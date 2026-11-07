@@ -101,6 +101,8 @@ public:
 
     /** What the 7-segment display shows now, and its caption kind (tempo, note, pattern, ...). */
     std::pair<juce::String, juce::String> display (double now) const;
+    /** SMART's suggestion (params::smart on and the MIDI seen points elsewhere), never applied by itself. */
+    std::optional<panel::ControlMode> suggestion (double now) const;
     /** The warning line, empty when none is fresh (or while loading arms). */
     juce::String warningText (double now) const;
     bool pressed (const juce::String& id, double now) const;
@@ -123,6 +125,7 @@ private:
 
     void show (const juce::String& kind, const juce::String& text);
     void flashWarning (const juce::String& text);
+    void setControlMode (panel::ControlMode mode);
     void pressStepKey (int k);
     void pressKey (int k, float y, bool gateMode);
     void transportPress (const juce::String& id);

@@ -103,6 +103,7 @@ struct Transport
     bool playing = false;
     double songTime = 0.0;           // quarter notes
     Source source = Source::none;
+    bool clockOut = false;           // we send clock ourselves, so a clock heard may be our own THRU echo
     ReturnFacts ret;
 };
 

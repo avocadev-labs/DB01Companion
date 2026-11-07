@@ -57,7 +57,8 @@ private:
     void drawSections (const Canvas& c, double t);
     void drawShell (const Canvas& c);
     void drawIdentity (const Canvas& c, double t);
-    void drawStatusRows (juce::Graphics& g);
+    void drawStatusRows (juce::Graphics& g, double t);
+    void drawControlMode (const Canvas& c, double t);
     void drawLegends (const Canvas& c, double t);
     void drawTransportText (const Canvas& c, double t);
     void drawDisplay (const Canvas& c, double t);

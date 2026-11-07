@@ -36,7 +36,7 @@ Peer → instance (token first):
 |---|---|---|
 | `/avo/seq/subscribe` | token | |
 | `/avo/seq/unsubscribe` | token | |
-| `/avo/seq/press` | token, control, arg (i), y (f), mods | mouse down on hit `control` (`key`, `shift`, `play`, `stop`, `cont`, `barleft`, `barright`, `octdown`, `octup`, `bar`, `enc-gate`, `enc-note`, `tempo`, `follow`, `seq`, `clock`, `realign`, `bankbtn`, `sendpc`, `autopc`, `panic`) |
+| `/avo/seq/press` | token, control, arg (i), y (f), mods | mouse down on hit `control` (`key`, `shift`, `play`, `stop`, `cont`, `barleft`, `barright`, `octdown`, `octup`, `bar`, `enc-gate`, `enc-note`, `tempo`, `follow`, `seq`, `clock`, `realign`, `bankbtn`, `sendpc`, `autopc`, `panic`, `ctl` (arg = control mode 0 INTERNAL / 1 EXTERNAL / 2 CLOCK), `smart`, `suggest` (arg = the suggested mode)) |
 | `/avo/seq/drag` | token, y (f) | mouse drag |
 | `/avo/seq/release` | token | mouse up |
 | `/avo/seq/wheel` | token, control, arg (i), dir (±1), mods | one wheel notch |
@@ -60,7 +60,11 @@ State keys, all strings, formatted by the instance so both faces read the same:
 `slot`, `running`, `word`, `tone`, `source`, `confirm`, `confirmLevel`, `lampPlay`, `lampStop` (`off` `red`
 `blink` `dim`), `bpm`, `hostTempo`, `barBeat`, `unitWord`, `unitTone`, `unitHollow`, `unitCaption`, `clock`,
 `seq`, `follow`, `autopc`, `resync`, `bank`, `pattern`, `patternDisplay`, `gate`, `gateText`, `note`,
-`noteText`, `stepLine`, `slotLine`, `warning`, `link`, `linkReason`, `port`, `portOk`, `channel`.
+`noteText`, `stepLine`, `slotLine`, `warning`, `link`, `linkReason`, `port`, `portOk`, `channel`,
+`ctl` (`INTERNAL` / `EXTERNAL` / `CLOCK`), `ctlArrow`, `ctlLine` (the reminder for that mode), `smart`, `suggest`
+(a mode name, or `-` when the current one fits), `suggestWhy`, the activity lamps `outNote` `outClock` `outRun`
+`inNote` `inClock` `inRun`, and `sent` / `heard` (the last message each way, in = the DB-01's own notes tagged
+`(DB-01)`, our echoes `(echo)`).
 
 ## Rules
 

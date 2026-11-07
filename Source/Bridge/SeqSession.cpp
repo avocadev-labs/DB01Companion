@@ -204,6 +204,11 @@ seq::Fields SeqSession::stateFields (const PanelControl& c, double now) const
     const auto link = PanelControl::link (proc, linkFacts, now);
     const auto row = PanelControl::portRow (proc);
     const int bank = proc.paramInt (params::bank), ptn = proc.paramInt (params::pattern);
+    const auto ctl = proc.controlMode();
+    const auto suggested = c.suggestion (now);
+    const auto outAct = proc.midiLog().activity (MidiLog::Dir::out);
+    const auto inAct = proc.midiLog().activity (MidiLog::Dir::in);
+    const auto fresh = [now] (double at, double holdMs) { return flag (now - at < holdMs); };
 
     juce::StringArray lights;
     for (const auto v : c.keyLights())
@@ -262,6 +267,20 @@ seq::Fields SeqSession::stateFields (const PanelControl& c, double now) const
         { "port", row.text },
         { "portOk", flag (row.ok) },
         { "channel", juce::String (proc.paramInt (params::channel)) },
+        { "ctl", panel::controlModeName (ctl) },
+        { "ctlArrow", panel::controlModeArrow (ctl) },
+        { "ctlLine", panel::controlModeLine (ctl) },
+        { "smart", flag (proc.paramBool (params::smart)) },
+        { "suggest", suggested ? panel::controlModeName (*suggested) : juce::String() },
+        { "suggestWhy", suggested ? panel::smartReason (*suggested) : juce::String() },
+        { "outNote", fresh (outAct.noteAt, 600) },
+        { "outClock", fresh (outAct.clockAt, 250) },
+        { "outRun", fresh (outAct.transportAt, 900) },
+        { "inNote", fresh (inAct.noteAt, 600) },
+        { "inClock", fresh (inAct.clockAt, 250) },
+        { "inRun", fresh (inAct.transportAt, 900) },
+        { "sent", outAct.last },
+        { "heard", inAct.last },
     };
 }
 

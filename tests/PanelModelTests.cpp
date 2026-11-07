@@ -64,7 +64,7 @@ public:
             expect (confirmation (t, 10).level == Level::conflict);
             t.ret.state = "start";
             expect (confirmation (t, 10).level == Level::confirmed);
-            expect (unitState (t, 10).caption == "DB-01 CONFIRMS");
+            expect (unitState (t, 10).caption == "RETURN HEARD");
             expect (confirmation (t, 10000).level == Level::silent);
         }
 

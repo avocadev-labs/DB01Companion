@@ -10,6 +10,24 @@ The face is the DB-01's own: red 7-segment display, SELECT/GATE and BACK/NOTE en
 SYNC strip and a floating PERF window. Panel lettering uses the unit's squared, chamfered letters (`Gui/DbFont`);
 Erica publishes no font file (their site serves only Roboto), so the glyphs are drawn as paths.
 
+## Control modes
+
+CONTROL MODE, top left, is what the companion is *set* to do. It never changes, and never claims to know, the
+DB-01's own mode: the unit plays MIDI notes only in its keyboard or arpeggiator mode (SHIFT + PLAY / SHIFT + ARPEGG
+on the unit, sequencer stopped), and no MIDI message switches that (Erica Synths FAQ).
+
+| Mode | Direction | Sends | Reminder shown |
+|---|---|---|---|
+| INTERNAL | DB-01 → MAC | nothing; captures what the unit plays (NOTE LINK) and follows its Start/Stop | HARDWARE SEQUENCER — MIDI CAPTURE |
+| EXTERNAL | MAC → DB-01 | the pattern (SYNC RUN) and, if SYNC CLK is on, clock + transport | KEYBOARD MODE REQUIRED — SHIFT + PLAY |
+| CLOCK | SYNC → DB-01 | clock + Start/Continue/Stop only, for the unit's own patterns (CLK = MID) | EXTERNAL MIDI CLOCK — INTERNAL PATTERNS |
+
+A mode change releases every note; losing the clock while running sends Stop, gaining it realigns at the next bar.
+SMART proposes a mode from the MIDI seen (the unit playing notes → INTERNAL, our sequencer started → EXTERNAL,
+clock only → CLOCK) and waits for a click; it never switches by itself. The status rows keep four facts apart:
+IFACE (the interface exists), PORT (ours is open), OUT (what we last sent) and IN (what last arrived), each with
+NOTE / CLK / RUN lamps. "RETURN HEARD" means bytes arrived on the return input, nothing more.
+
 ## What it does
 
 - 8 slots x 64-step sequencer (note, gate, TIE), played sample-accurately on the audio thread against the host's

@@ -22,6 +22,7 @@ public:
         double heardAt = -1.0e12;     ///< any message
         juce::uint64 messages = 0;
         juce::String last;            ///< short description of the last channel message
+        double hardwareNoteAt = -1.0e12;   ///< last note-on at a velocity other than ours = the DB-01's own
     };
 
     /** @param logTo  also records every received message for the MON window (may be null) */
@@ -72,7 +73,7 @@ private:
 
     mutable juce::SpinLock textLock;
     juce::String state, last;
-    std::atomic<double> stateAt { -1.0e12 }, clockAt { -1.0e12 }, heardAt { -1.0e12 }, clockBpm { 0.0 };
+    std::atomic<double> stateAt { -1.0e12 }, clockAt { -1.0e12 }, heardAt { -1.0e12 }, clockBpm { 0.0 }, hardwareNoteAt { -1.0e12 };
     std::atomic<juce::uint64> messages { 0 };
     std::atomic<juce::uint32> transport { 0 }; // seq << 2 | Transport
     void pushHardwareNote (const HardwareNote& note) noexcept;

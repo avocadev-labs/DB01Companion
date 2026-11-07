@@ -19,6 +19,10 @@
 - **DB lettering drawn as paths.** Erica Synths publishes no font for the unit's lettering (ericasynths.lv serves
   only Roboto), so `Gui/DbFont` draws the squared, chamfered letters as strokes. Printed labels use it; changing
   status text stays in Arial for legibility at the 8.5 px floor.
+- **CONTROL MODE is a software setting, drawn apart from hardware facts.** INTERNAL / EXTERNAL / CLOCK gate what the
+  engine sends (`panel::sending`), the status rows separate interface / port / out / in, and the return pill only
+  reports what was heard ("RETURN HEARD", "MAY BE OUR THRU ECHO"), because the DB-01 has no acknowledgement and no
+  MIDI message switches its keyboard mode. SMART suggests, a click applies.
 - **State format = the Max device's blob**, so pattern sets can move between the two.
 - **Panel input lives in `Engine/PanelControl`, not in the face.** What a press, drag, wheel notch or SHIFT layer
   does is GUI-free, one instance per surface. The editor's PanelView and every remote panel on the Avocado Bridge

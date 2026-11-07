@@ -20,6 +20,10 @@ namespace
     constexpr float bankX = 926, bankY = 62, bankW = 20, bankH = 16, bankPitch = 23;
     constexpr float pcKeyX = 1046, pcKeyW = 62;
     constexpr float linkDim = 0.45f, linkX = 760, linkY = 3, linkW = 290, linkH = 19;
+    constexpr float statusRight = 252, activityX = 198, activityPitch = 23;   // left column: its right edge, the NOTE/CLK/RUN lamps
+    constexpr float statusY0 = 76, statusPitch = 10;                           // IFACE / PORT / OUT / IN rows
+    constexpr std::array<float, 3> modeKeyW { 60, 60, 60 };                    // INTERNAL / EXTERNAL / CLOCK keys
+    constexpr double activityMs = 1000;   // the lamps fade for this long, so frames keep coming
     constexpr float shellDensityBase = 2.0f;
 
     // The main bar is lettered only in the DB-01's own face; characters it has no glyph for fall back to sans.
@@ -91,7 +95,7 @@ void PanelView::scanPorts()
 
 bool PanelView::animating (double t) const
 {
-    return t - outAt < flashMs || t - inAt < flashMs || control.animating (t);
+    return t - outAt < activityMs || t - inAt < activityMs || control.animating (t);
 }
 
 juce::String PanelView::frameKey (double t) const
@@ -107,6 +111,9 @@ juce::String PanelView::frameKey (double t) const
         << panel::barBeat (play.songTime, play.numerator, play.denominator) << "|" << juce::String (play.bpm, 2) << "|"
         << (int) play.hostTempo << (int) play.armed << "|" << (int) proc.resyncPending() << (int) proc.patternSendQueued() << "|"
         << panel::confirmation (tr, t).text << "|" << link (t).reason << "|" << control.display (t).first << "|"
+        << (int) proc.controlMode() << "|" << (int) proc.paramBool (params::smart) << "|"
+        << (control.suggestion (t).has_value() ? (int) *control.suggestion (t) : -1) << "|"
+        << proc.midiLog().activity (MidiLog::Dir::out).last << "|" << proc.midiLog().activity (MidiLog::Dir::in).last << "|"
         << control.warningText (t) << "|" << control.stateKey() << "|" << (int) status.isOpen << status.deviceName << "|" << ret.inputName << "|" << ret.last << "|"
         << (int) (ret.clockBpm > 0 && t - ret.clockAt < panel::returnFreshMs * 4) << "|" << control.pattern().length;
     for (const auto* id : { params::page, params::follow, params::seq, params::clock, params::transpose, params::channel,
@@ -224,56 +231,112 @@ void PanelView::drawIdentity (const Canvas& c, double t)
     {
         draw::wordmark (g, "DB-01", 13, 9, 12, colour::white, 1.45f);
         label (g, juce::String::fromUTF8 ("BASSLINE  \xc2\xb7  ERICA SYNTHS"), 12, 32, 6.5f, colour::dim);
+        label (g, "CONTROL MODE", statusRight, 32, 6.5f, colour::dim, Align::right);
+        float x = 12;
+        for (int i = 0; i < 3; ++i) // the direction of each mode, printed under its key
+        {
+            label (g, panel::controlModeArrow ((panel::ControlMode) i), x + modeKeyW[(size_t) i] / 2, 58, 6.5f, colour::dim,
+                  Align::centre, modeKeyW[(size_t) i] + 2);
+            x += modeKeyW[(size_t) i] + 3;
+        }
+        for (size_t i = 0; i < 3; ++i)
+            label (g, std::array<const char*, 3> { "NOTE", "CLK", "RUN" }[i], activityX + (float) i * activityPitch, 92, 6.5f,
+                  colour::dim, Align::centre);
         label (g, "CH", 12, 119, 7, colour::dim, Align::left);
-        label (g, juce::String::fromUTF8 ("DRAG \xe2\x86\x95 NOTE \xc2\xb7 CMD-DRAG GATE \xc2\xb7 \xe2\x8c\x98 WHEEL = OCTAVE \xc2\xb7 SHIFT + KEY = LEGEND"), 12, 154,
+        label (g, juce::String::fromUTF8 ("\xe2\x86\x95 NOTE \xc2\xb7 \xe2\x8c\x98\xe2\x86\x95 GATE \xc2\xb7 \xe2\x8c\x98 WHEEL OCT \xc2\xb7 \xe2\x87\xa7 KEY LEGEND"), 12, 154,
               6.5f, colour::dim, Align::left, rules[0] - 18);
         return;
     }
-    drawStatusRows (g);
-    if (const auto warning = control.warningText (t); warning.isNotEmpty())
-        label (g, warning, 12, 101, 6.5f, colour::amber, Align::left, rules[0] - 18);
+    drawControlMode (c, t);
+    drawStatusRows (g, t);
     label (g, juce::String (proc.paramInt (params::channel)), 50, 119, 9, colour::white, Align::centre);
 }
 
-void PanelView::drawStatusRows (juce::Graphics& g)
+// CONTROL MODE: what the companion is set to do, never what the unit is in. The line under the keys is the
+// reminder for that mode; SMART only proposes a mode from the MIDI seen and waits for a click.
+void PanelView::drawControlMode (const Canvas& c, double t)
 {
-    const auto status = proc.directStatus();
+    auto& g = c.g;
+    const auto mode = proc.controlMode();
+    float x = 12;
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto m = (panel::ControlMode) i;
+        draw::rectKey (c, "ctl", x, 37, modeKeyW[(size_t) i], 13, panel::controlModeName (m), m == mode, colour::amber,
+                       control.pressed ("ctl", t) && m == mode, i);
+        x += modeKeyW[(size_t) i] + 3;
+    }
+    draw::rectKey (c, "smart", x, 37, statusRight - x, 13, "SMART", proc.paramBool (params::smart), colour::green,
+                   control.pressed ("smart", t));
+    // the mode's reminder; a fresh warning takes its line for a moment
+    if (const auto warning = control.warningText (t); warning.isNotEmpty())
+        label (g, warning, 12, 67, 6.5f, colour::amber, Align::left, statusRight - 12);
+    else
+        label (g, panel::controlModeLine (mode), 12, 67, 6.5f, mode == panel::ControlMode::external ? colour::amber : colour::legend,
+              Align::left, statusRight - 12);
+
+    if (const auto suggested = control.suggestion (t); suggested.has_value())
+    {
+        const juce::String text = juce::String::fromUTF8 ("SMART \xe2\x86\x92 ") + panel::controlModeName (*suggested)
+                                  + juce::String::fromUTF8 ("  \xc2\xb7  ") + panel::smartReason (*suggested)
+                                  + juce::String::fromUTF8 ("  \xc2\xb7  CLICK TO SWITCH");
+        c.hit ("suggest", 12, 131, statusRight - 12, 12, (int) *suggested);
+        label (g, text, 12, 140, 6.5f, colour::amber, Align::left, statusRight - 12);
+    }
+    else if (proc.paramBool (params::smart))
+        label (g, "SMART  \xc2\xb7  this mode fits the MIDI seen", 12, 140, 6.5f, colour::dim, Align::left, statusRight - 12);
+}
+
+// Four separate facts, never merged: the interface exists, the port is open, MIDI left us, MIDI reached us. None of
+// them says what the DB-01 is doing; that is the return pill in the strip, and only when something was heard.
+void PanelView::drawStatusRows (juce::Graphics& g, double t)
+{
     const auto ret = proc.returnPath().snapshot();
-    const auto play = proc.playState();
     const auto iface = proc.returnInputName();
-    const int ch = proc.paramInt (params::channel);
+    const auto outAct = proc.midiLog().activity (MidiLog::Dir::out);
+    const auto inAct = proc.midiLog().activity (MidiLog::Dir::in);
     const auto ok = colour::green, bad = colour::red, idle = colour::faint;
+    const juce::String chText = juce::String::fromUTF8 (" \xc2\xb7 Ch ") + juce::String (proc.paramInt (params::channel));
 
     std::array<std::pair<juce::String, juce::Colour>, 4> rows;
-    const auto port = PanelControl::portRow (proc);
-    rows[0] = { port.text, port.ok ? ok : bad };
-
-    const juce::String chText = juce::String::fromUTF8 (" \xc2\xb7 Ch ") + juce::String (ch);
-    rows[1] = proc.paramBool (params::clock)
-                ? std::pair { "CLOCK  sent by the companion" + chText, ok }
-                : std::pair { (play.hostTempo ? juce::String ("CLOCK  from the host's MIDI Sync") : juce::String ("CLOCK  off"))
-                                  + chText,
-                              idle };
-
     if (iface.isEmpty())
-        rows[2] = { "IFACE  not assigned in MIDI Identity", colour::amber };
+        rows[0] = { "IFACE  none assigned in MIDI Identity", colour::amber };
     else
-        rows[2] = { "IFACE  " + iface + (linkFacts.identityOnline ? " online" : " offline"),
-                    linkFacts.identityOnline ? ok : bad };
+        rows[0] = { "IFACE  " + iface + (linkFacts.identityOnline ? " present" : " missing"), linkFacts.identityOnline ? ok : bad };
+
+    const auto port = PanelControl::portRow (proc);
+    rows[1] = { port.text + chText, port.ok ? ok : bad };
+
+    const double outLast = std::max ({ outAct.noteAt, outAct.clockAt, outAct.transportAt });
+    if (outLast < 0)
+        rows[2] = { "OUT  nothing sent", idle };
+    else
+        rows[2] = { "OUT  " + (outAct.last.isNotEmpty() ? outAct.last : juce::String ("clock")),
+                    t - outLast < panel::heardMs ? ok : colour::legend };
 
     if (ret.inputName.isEmpty())
-        rows[3] = { "RETURN  no input", idle };
+        rows[3] = { "IN  no input", idle };
     else if (ret.messages == 0)
-        rows[3] = { juce::String::fromUTF8 ("RETURN  listening \xe2\x80\x94 nothing heard"), idle };
+        rows[3] = { juce::String::fromUTF8 ("IN  listening \xe2\x80\x94 nothing heard"), idle };
     else
-        rows[3] = { "RETURN  " + (ret.last.isNotEmpty() ? ret.last : ret.state.isNotEmpty() ? ret.state : juce::String ("clock")),
-                    ok };
+        rows[3] = { "IN  " + (inAct.last.isNotEmpty() ? inAct.last
+                              : ret.clockBpm > 0 ? "clock " + juce::String (ret.clockBpm, 0) + " BPM" : juce::String ("clock")),
+                    t - ret.heardAt < panel::heardMs ? ok : colour::legend };
 
     for (size_t k = 0; k < rows.size(); ++k)
     {
-        const float y = 46.0f + (float) k * 13.0f;
+        const float y = statusY0 + (float) k * statusPitch;
         draw::led (g, 16, y - 3, draw::ledRadius, rows[k].second, 0.9f);
-        label (g, rows[k].first, 24, y, 7, colour::legend, Align::left, rules[0] - 30);
+        label (g, rows[k].first, 24, y, 6.5f, colour::legend, Align::left, activityX - 36);
+    }
+
+    // per direction: note / clock / transport, lit while fresh
+    const auto lit = [t] (double at, double holdMs) { return (float) juce::jlimit (0.0, 1.0, 1.0 - (t - at) / holdMs); };
+    for (const auto& [act, y] : { std::pair { outAct, statusY0 + 2 * statusPitch - 3 }, std::pair { inAct, statusY0 + 3 * statusPitch - 3 } })
+    {
+        draw::led (g, activityX, y, 2.6f, colour::green, lit (act.noteAt, 600));
+        draw::led (g, activityX + activityPitch, y, 2.6f, colour::red, lit (act.clockAt, 250));
+        draw::led (g, activityX + 2 * activityPitch, y, 2.6f, colour::amber, lit (act.transportAt, 900));
     }
 }
 

@@ -5,6 +5,10 @@ namespace db01
 {
 namespace
 {
+    juce::String utf8 (const char* text) { return juce::String::fromUTF8 (text); }
+} // namespace
+namespace
+{
     constexpr float dragStartPx = 3, pxPerSemitone = 4, encoderDragPx = 3;
 
     struct Encoder
@@ -116,8 +120,30 @@ panel::Transport PanelControl::transport() const
     t.songTime = play.songTime;
     t.source = play.hostPlaying ? panel::Source::host : play.companionTransport ? panel::Source::companion
                                                                                 : panel::Source::host;
+    t.clockOut = proc.sending().clock;
     t.ret = { ret.messages > 0, ret.state, ret.stateAt, ret.clockBpm, ret.clockAt };
     return t;
+}
+
+void PanelControl::setControlMode (panel::ControlMode mode)
+{
+    proc.setParam (params::ctl, (float) mode);
+    if (mode == panel::ControlMode::external)
+        flashWarning (panel::controlModeLine (mode));
+}
+
+std::optional<panel::ControlMode> PanelControl::suggestion (double now) const
+{
+    if (! proc.paramBool (params::smart))
+        return std::nullopt;
+    const auto ret = proc.returnPath().snapshot();
+    panel::SmartFacts f;
+    f.mode = proc.controlMode();
+    f.hardwareNotesFresh = now - ret.hardwareNoteAt < panel::heardMs;
+    f.companionRunning = proc.playState().running;
+    f.seqParam = proc.paramBool (params::seq);
+    f.clockParam = proc.paramBool (params::clock);
+    return panel::smartSuggestion (f);
 }
 
 PanelControl::TransportText PanelControl::transportText (double now) const
@@ -311,10 +337,13 @@ void PanelControl::down (const juce::String& id, int arg, float y, Mods mods)
         proc.setParam (params::slot, (float) juce::jlimit (1, config::slots, slot + 1 + (id == "octup" ? 1 : -1)));
     else if (id == "octdown" || id == "octup")
         proc.patterns().shiftOctave (slot, id == "octup" ? 1 : -1);
-    else if (id == "clock" || id == "seq" || id == "link" || id == "follow" || id == "autopc" || id == "pcbar")
+    else if (id == "ctl" || id == "suggest") // CONTROL MODE key, or SMART's suggestion accepted by a click
+        setControlMode ((panel::ControlMode) juce::jlimit (0, 2, arg));
+    else if (id == "clock" || id == "seq" || id == "link" || id == "follow" || id == "autopc" || id == "pcbar" || id == "smart")
     {
         const char* param = id == "clock" ? params::clock : id == "seq" ? params::seq : id == "follow" ? params::follow
-                          : id == "link" ? params::link : id == "autopc" ? params::autoPc : params::pcBar;
+                          : id == "link" ? params::link : id == "autopc" ? params::autoPc : id == "smart" ? params::smart
+                                                                                                         : params::pcBar;
         proc.setParam (param, proc.paramBool (param) ? 0.0f : 1.0f);
     }
     else if (id == "realign")
@@ -551,6 +580,8 @@ void PanelControl::playKey (int note, bool on)
 {
     if (note < 0 || note > 127)
         return;
+    if (on && ! proc.sending().notes)
+        flashWarning (utf8 ("notes go out in EXTERNAL mode only"));
     proc.keyboardNote (note, on);
     if (on)
     {
