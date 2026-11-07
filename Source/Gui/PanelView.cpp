@@ -16,6 +16,7 @@ namespace
     constexpr float keyX = 270, keyPitch = 40, keyY = 104, keyRowY = 88, bezel = 32, capR = 10.5f;
     constexpr float rules[] = { 264, 916, 1128 };
     constexpr float stripX = 1136, stripW = 116, syncH = 18, perfW = 40;
+    constexpr float noteLinkH = 15;   // NOTE LINK key under the SYNC rows
     constexpr float bankX = 926, bankY = 62, bankW = 20, bankH = 16, bankPitch = 23;
     constexpr float pcKeyX = 1046, pcKeyW = 62;
     constexpr float linkDim = 0.45f, linkX = 760, linkY = 3, linkW = 290, linkH = 19;
@@ -524,7 +525,7 @@ void PanelView::drawStrip (const Canvas& c, double t)
     if (c.shell)
     {
         label (g, "BPM", x + w, 29, 6.5f, colour::dim, Align::right);
-        label (g, "BAR.BEAT", x, 102, 6.5f, colour::dim, Align::left);
+        label (g, "BAR.BEAT", x, 114, 6.5f, colour::dim, Align::left);
         return;
     }
     const auto play = proc.playState();
@@ -542,9 +543,10 @@ void PanelView::drawStrip (const Canvas& c, double t)
     draw::rectKey (c, "realign", x, 60, w - perfW - 4, syncH, pending ? "NEXT BAR" : "RESYNC", pending, colour::amber,
                    control.pressed ("realign", t));
     draw::rectKey (c, "perf", x + w - perfW, 60, perfW, syncH, "PERF", false, colour::amber, control.pressed ("perf", t));
-    label (g, panel::barBeat (play.songTime, play.numerator, play.denominator), x + w, 103, 16,
+    draw::rectKey (c, "link", x, 82, w, noteLinkH, "NOTE LINK", proc.paramBool (params::link), colour::green, control.pressed ("link", t));
+    label (g, panel::barBeat (play.songTime, play.numerator, play.denominator), x + w, 115, 16,
           play.running ? colour::red : colour::legend, Align::right);
-    drawUnitState (g, panel::unitState (control.transport(), t), x, 112, w, 22);
+    drawUnitState (g, panel::unitState (control.transport(), t), x, 124, w, 22);
 }
 
 void PanelView::drawUnitState (juce::Graphics& g, const panel::UnitState& u, float x, float y, float w, float h)

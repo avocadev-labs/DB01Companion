@@ -32,6 +32,7 @@ set(CORE_SOURCES
     Source/Bridge/SeqProtocol.cpp
     Source/Engine/StepPlayer.cpp
     Source/Engine/PatternEditor.cpp
+    Source/Engine/NoteLink.cpp
     Source/Routing/IdentityAssignment.cpp
     Source/Routing/ReturnMonitor.cpp
     Source/Routing/MidiLog.cpp)
@@ -40,6 +41,7 @@ set(APP_SOURCES
     Source/Routing/DirectMidiOutput.cpp
     Source/Plugin/Parameters.cpp
     Source/Plugin/PluginProcessor.cpp
+    Source/Plugin/NoteLinkTimer.cpp
     Source/Engine/PanelControl.cpp
     Source/Bridge/SeqSession.cpp
     Source/Gui/DbFont.cpp
@@ -100,7 +102,8 @@ target_sources(DB01Tests PRIVATE
     tests/StepPlayerTests.cpp
     tests/PanelModelTests.cpp
     tests/RoutingTests.cpp
-    tests/SeqProtocolTests.cpp)
+    tests/SeqProtocolTests.cpp
+    tests/NoteLinkTests.cpp)
 target_include_directories(DB01Tests PRIVATE Source)
 target_compile_definitions(DB01Tests PRIVATE ${COMMON_DEFINITIONS} JUCE_UNIT_TESTS=1)
 target_link_libraries(DB01Tests

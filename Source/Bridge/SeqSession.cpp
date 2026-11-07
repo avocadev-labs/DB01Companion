@@ -241,6 +241,7 @@ seq::Fields SeqSession::stateFields (const PanelControl& c, double now) const
         { "unitCaption", unit.caption },
         { "clock", flag (proc.paramBool (params::clock)) },
         { "seq", flag (proc.paramBool (params::seq)) },
+        { "link", flag (proc.paramBool (params::link)) },
         { "follow", flag (proc.paramBool (params::follow)) },
         { "autopc", flag (proc.paramBool (params::autoPc)) },
         { "pcbar", flag (proc.paramBool (params::pcBar)) },

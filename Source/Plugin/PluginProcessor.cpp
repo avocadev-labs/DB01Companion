@@ -136,6 +136,7 @@ PluginProcessor::PlayState PluginProcessor::playState() const
     s.hostPlaying = stHostPlaying;
     s.hostTempo = stHostTempo;
     s.songTime = stSongTime;
+    s.songTimeMs = stSongTimeMs;
     s.bpm = stBpm;
     s.numerator = stNumerator;
     s.denominator = stDenominator;
@@ -334,6 +335,7 @@ BlockTime PluginProcessor::blockTime (int numSamples)
     stHostTempo = hostTempo;
     stCompanion = companion;
     stSongTime = hostPlaying || ! companion ? hostPpq : internalPpq;
+    stSongTimeMs = nowMs();
     stBpm = time.bpm;
     stNumerator = num;
     stDenominator = den;

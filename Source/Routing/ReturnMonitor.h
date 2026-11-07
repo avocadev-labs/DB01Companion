@@ -48,6 +48,18 @@ public:
         return { v >> 2, (Transport) (v & 3) };
     }
 
+    /** A note the DB-01 played itself. Its OUT sends every note-on at velocity 127, while our own notes come back
+        through its THRU at config::velocity, so the velocity tells them apart. */
+    struct HardwareNote
+    {
+        int note = 0;
+        int channel = 1;
+        double atMs = 0.0;   ///< Time::getMillisecondCounterHiRes() when it was heard
+    };
+
+    /** Takes the oldest hardware note not yet read (one reader). @returns false when none is waiting */
+    bool popHardwareNote (HardwareNote& out) noexcept;
+
     /** One received message turned into the facts above. Public for the unit tests. */
     void handle (const juce::MidiMessage& message, double nowMs);
 
@@ -63,6 +75,9 @@ private:
     std::atomic<double> stateAt { -1.0e12 }, clockAt { -1.0e12 }, heardAt { -1.0e12 }, clockBpm { 0.0 };
     std::atomic<juce::uint64> messages { 0 };
     std::atomic<juce::uint32> transport { 0 }; // seq << 2 | Transport
+    void pushHardwareNote (const HardwareNote& note) noexcept;
+    juce::AbstractFifo noteFifo { 64 };
+    std::array<HardwareNote, 64> noteSlots {};
 
     // clock tempo: the time of the pulse 24 pulses ago (one quarter note), kept in a ring
     std::array<double, 25> pulses {};

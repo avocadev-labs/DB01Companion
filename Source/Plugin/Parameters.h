@@ -11,6 +11,7 @@ inline constexpr const char* page = "page";
 inline constexpr const char* follow = "follow";
 inline constexpr const char* seq = "seq";             // SYNC RUN: the pattern plays with the transport
 inline constexpr const char* clock = "clock";         // SYNC CLK: the companion sends MIDI clock + Start/Stop
+inline constexpr const char* link = "link";           // NOTE LINK: notes the DB-01 plays itself land in the pattern
 inline constexpr const char* transpose = "transpose";
 inline constexpr const char* channel = "channel";
 inline constexpr const char* bank = "bank";

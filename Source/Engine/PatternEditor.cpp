@@ -40,6 +40,11 @@ void PatternEditor::setNote (int slot, int step, int note)
     commit (slot, pattern::setNote (pattern (slot), step, note));
 }
 
+void PatternEditor::place (int slot, int step, int note)
+{
+    commit (slot, pattern::setNote (pattern::setOn (pattern (slot), step, true), step, note));
+}
+
 void PatternEditor::setGate (int slot, int step, int gate)
 {
     select (step);

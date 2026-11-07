@@ -16,6 +16,8 @@ inline constexpr int minGate = 5;
 inline constexpr int tieGate = 100;                 // like the DB-01 panel: 100 % merges into the next step
 inline constexpr double tieOverlap = 0.05;          // fraction of a step a tied note overlaps the next one
 inline constexpr int velocity = 100;                // firmware 1.10 only tests velocity for 0 (note off)
+inline constexpr int hardwareVelocity = 127;        // the DB-01's own note-ons (its OUT); ours echo back at `velocity`
+inline constexpr double ppqPerStep = 0.25;          // a step is a 16th
 
 // DB-01 internal patterns, firmware 1.07+: Bank Select CC0 (MSB) + CC32 (LSB) then Program Change.
 inline constexpr int banks = 8;

@@ -31,6 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout (bool clockOnBy
     layout.add (boolParam (follow, "Follow", true));
     layout.add (boolParam (seq, "SYNC RUN", true));
     layout.add (boolParam (clock, "SYNC CLK", clockOnByDefault));
+    layout.add (boolParam (link, "NOTE LINK", true));
     layout.add (intParam (transpose, "Transpose", -panel::transposeRange, panel::transposeRange, 0));
     layout.add (intParam (channel, "MIDI Channel", 1, 16, 1));
     layout.add (intParam (bank, "DB-01 Bank", 0, config::banks - 1, 0,

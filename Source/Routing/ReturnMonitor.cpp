@@ -1,4 +1,5 @@
 #include "Routing/ReturnMonitor.h"
+#include "Core/Config.h"
 
 namespace db01
 {
@@ -91,7 +92,29 @@ void ReturnMonitor::handle (const juce::MidiMessage& m, double nowMs)
     }
     if (m.isActiveSense() || m.isSysEx())
         return;
+    if (m.isNoteOn() && m.getVelocity() != config::velocity)
+        pushHardwareNote ({ m.getNoteNumber(), m.getChannel(), nowMs });
     const juce::SpinLock::ScopedLockType lock (textLock);
     last = MidiLog::describe (m);
+}
+} // namespace db01
+
+namespace db01
+{
+// A full ring drops the newest note: a stall on the reader is not worth blocking the MIDI thread for.
+void ReturnMonitor::pushHardwareNote (const HardwareNote& note) noexcept
+{
+    const auto scope = noteFifo.write (1);
+    if (scope.blockSize1 == 1)
+        noteSlots[(size_t) scope.startIndex1] = note;
+}
+
+bool ReturnMonitor::popHardwareNote (HardwareNote& out) noexcept
+{
+    const auto scope = noteFifo.read (1);
+    if (scope.blockSize1 != 1)
+        return false;
+    out = noteSlots[(size_t) scope.startIndex1];
+    return true;
 }
 } // namespace db01

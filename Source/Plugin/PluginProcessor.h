@@ -2,6 +2,7 @@
 
 #include "Core/MidiBytes.h"
 #include "Engine/PatternEditor.h"
+#include "Plugin/NoteLinkTimer.h"
 #include "Engine/StepPlayer.h"
 #include "Routing/DirectMidiOutput.h"
 #include "Routing/ReturnMonitor.h"
@@ -30,6 +31,7 @@ public:
         bool hostPlaying = false;
         bool hostTempo = false;      ///< the host reports a tempo (the companion's own is then unused)
         double songTime = 0.0;       ///< quarter notes, of whichever transport the panel shows
+        double songTimeMs = 0.0;     ///< when songTime was sampled (Time::getMillisecondCounterHiRes)
         double bpm = 120.0;
         int numerator = 4, denominator = 4;
         int position = -1;           ///< sounding step inside the pattern, -1 while stopped
@@ -141,6 +143,7 @@ private:
     DirectMidiOutput direct;
     MidiLog log;
     ReturnMonitor returns { &log };
+    NoteLinkTimer noteLink { *this };
 
     juce::SpinLock tableLock;
     std::array<EventTable, config::slots> sharedTables {};
@@ -164,7 +167,7 @@ private:
 
     // published for the panel
     std::atomic<bool> stRunning { false }, stHostPlaying { false }, stHostTempo { false }, stCompanion { true };
-    std::atomic<double> stSongTime { 0.0 }, stBpm { 120.0 };
+    std::atomic<double> stSongTime { 0.0 }, stSongTimeMs { 0.0 }, stBpm { 120.0 };
     std::atomic<int> stNumerator { 4 }, stDenominator { 4 }, stPosition { -1 };
     std::atomic<juce::uint64> sentCount { 0 };
 

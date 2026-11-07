@@ -311,10 +311,10 @@ void PanelControl::down (const juce::String& id, int arg, float y, Mods mods)
         proc.setParam (params::slot, (float) juce::jlimit (1, config::slots, slot + 1 + (id == "octup" ? 1 : -1)));
     else if (id == "octdown" || id == "octup")
         proc.patterns().shiftOctave (slot, id == "octup" ? 1 : -1);
-    else if (id == "clock" || id == "seq" || id == "follow" || id == "autopc" || id == "pcbar")
+    else if (id == "clock" || id == "seq" || id == "link" || id == "follow" || id == "autopc" || id == "pcbar")
     {
         const char* param = id == "clock" ? params::clock : id == "seq" ? params::seq : id == "follow" ? params::follow
-                          : id == "autopc" ? params::autoPc : params::pcBar;
+                          : id == "link" ? params::link : id == "autopc" ? params::autoPc : params::pcBar;
         proc.setParam (param, proc.paramBool (param) ? 0.0f : 1.0f);
     }
     else if (id == "realign")

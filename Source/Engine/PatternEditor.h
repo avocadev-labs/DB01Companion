@@ -19,6 +19,8 @@ public:
 
     void toggle (int slot, int step);
     void setNote (int slot, int step, int note);
+    /** NOTE LINK: a note the DB-01 played lands on a step: on, with that note, gate kept. The selection stays. */
+    void place (int slot, int step, int note);
     void setGate (int slot, int step, int gate);
     void setLength (int slot, int length);
     void clear (int slot);

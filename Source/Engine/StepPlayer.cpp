@@ -6,7 +6,7 @@ namespace db01
 {
 namespace
 {
-    constexpr double ppqPerStep = 0.25;
+    constexpr double ppqPerStep = config::ppqPerStep;
     constexpr double ppqPerBar = 4.0;
     // A playhead this far from where the last block ended is a jump (loop, locate), not a continuation.
     constexpr double jumpTolerance = 1.0e-3;
