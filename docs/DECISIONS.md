@@ -28,6 +28,20 @@
   does is GUI-free, one instance per surface. The editor's PanelView and every remote panel on the Avocado Bridge
   (AVO ROUTE's embedded sequencer) drive their own PanelControl against the one processor, so there is a single
   pattern, a single engine and a single MIDI sender however many surfaces are open.
+- **Two presentations, one processor, one editor.** COMPACT (the original face, untouched: `PanelSnapshot` renders
+  stay byte-identical) and FULL SIZE are views of the same `PluginProcessor`, switched inside the one editor window
+  (like the SYNTRX II Companion's view modes) rather than a second app or window. The mode is a plain member of the
+  processor, saved with the instance (`ui` in the state) and broadcast on change; it is not a parameter, so a host
+  never automates it, and switching never touches the engine, transport or routing.
+- **Shortcuts live in `Gui/PanelKeys`, not in a face.** Space, Shift, Shift+Enter, Shift+arrows and the keyboard-mode
+  notes are one class every face owns, so the compact face and the full-size sequencer cannot drift apart. The
+  editor keeps only the view keys (⌘1 / ⌘2).
+- **Mac-wide settings are a separate XML file.** `Core/AppSettings` (`~/Library/Application Support/DB-01 Companion/
+  Settings.xml`, after the SYNTRX II Companion's `AudioInput.xml`) holds what the user last chose on this Mac: the UI
+  mode now, the audio input and preset folder in later phases. It only seeds new instances; the instance state wins.
+- **Hardware claims come from one registry.** `Core/Capabilities` lists every DB-01 control and MIDI function with a
+  category (VERIFIED / SOFTWARE ONLY / APPROXIMATED / UNSUPPORTED / UNVERIFIED), a note and its source; surfaces
+  label controls from it, and a test keeps it aligned with the face's SHIFT legends.
 - **Remote panels press controls; they never send MIDI or hold a pattern.** The sequencer extension
   (`docs/AVOCADO_BRIDGE.md`) carries face presses in and display-ready state out (the instance formats every word
   and 7-segment cell), so a peer cannot drift from the face. It lives in the processor, so it works with the window

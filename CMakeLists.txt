@@ -28,6 +28,8 @@ set(CORE_SOURCES
     Source/Core/MidiBytes.cpp
     Source/Core/StateCodec.cpp
     Source/Core/PanelModel.cpp
+    Source/Core/AppSettings.cpp
+    Source/Core/Capabilities.cpp
     Source/Bridge/BridgeProtocol.cpp
     Source/Bridge/SeqProtocol.cpp
     Source/Engine/StepPlayer.cpp
@@ -47,7 +49,9 @@ set(APP_SOURCES
     Source/Gui/DbFont.cpp
     Source/Gui/Draw.cpp
     Source/Gui/MenuBarItem.cpp
+    Source/Gui/PanelKeys.cpp
     Source/Gui/PanelView.cpp
+    Source/Gui/FullSizeView.cpp
     Source/Gui/PerfView.cpp
     Source/Gui/MonitorView.cpp
     Source/Gui/PluginEditor.cpp)
@@ -103,7 +107,9 @@ target_sources(DB01Tests PRIVATE
     tests/PanelModelTests.cpp
     tests/RoutingTests.cpp
     tests/SeqProtocolTests.cpp
-    tests/NoteLinkTests.cpp)
+    tests/NoteLinkTests.cpp
+    tests/AppSettingsTests.cpp
+    tests/CapabilitiesTests.cpp)
 target_include_directories(DB01Tests PRIVATE Source)
 target_compile_definitions(DB01Tests PRIVATE ${COMMON_DEFINITIONS} JUCE_UNIT_TESTS=1)
 target_link_libraries(DB01Tests
@@ -123,6 +129,21 @@ target_include_directories(PanelSnapshot PRIVATE Source)
 target_compile_definitions(PanelSnapshot PRIVATE ${COMMON_DEFINITIONS} JucePlugin_Name="DB-01 Companion")
 target_compile_options(PanelSnapshot PRIVATE -Werror)
 target_link_libraries(PanelSnapshot
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_osc
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+
+# Editor check: the real editor on a real window, keys delivered through the peer (tests/EditorCheck.cpp).
+juce_add_console_app(EditorCheck PRODUCT_NAME "EditorCheck")
+target_sources(EditorCheck PRIVATE tests/EditorCheck.cpp ${CORE_SOURCES} ${APP_SOURCES})
+target_include_directories(EditorCheck PRIVATE Source)
+# JUCE_MODAL_LOOPS_PERMITTED: the check pumps the message loop itself (runDispatchLoopUntil) between key presses
+target_compile_definitions(EditorCheck PRIVATE ${COMMON_DEFINITIONS} JucePlugin_Name="DB-01 Companion" JUCE_MODAL_LOOPS_PERMITTED=1)
+target_compile_options(EditorCheck PRIVATE -Werror)
+target_link_libraries(EditorCheck
     PRIVATE
         juce::juce_audio_utils
         juce::juce_osc
