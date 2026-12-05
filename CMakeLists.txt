@@ -22,6 +22,9 @@ if(NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
 endif()
 add_subdirectory("${JUCE_DIR}" JUCE EXCLUDE_FROM_ALL)
 
+# Release builds (scripts/build.sh) turn this off so building never touches ~/Library/Audio/Plug-Ins.
+option(DB01_COPY_PLUGINS "Copy VST3/AU into ~/Library/Audio/Plug-Ins after building" ON)
+
 # GUI-free modules shared by the plug-in and the tests.
 set(CORE_SOURCES
     Source/Core/Pattern.cpp
@@ -75,7 +78,7 @@ juce_add_plugin(DB01Companion
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     VST3_CATEGORIES Instrument Tools
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
-    COPY_PLUGIN_AFTER_BUILD TRUE   # -> ~/Library/Audio/Plug-Ins/VST3 and /Components
+    COPY_PLUGIN_AFTER_BUILD ${DB01_COPY_PLUGINS}   # -> ~/Library/Audio/Plug-Ins/VST3 and /Components
     VST3_AUTO_MANIFEST TRUE)
 
 target_sources(DB01Companion PRIVATE ${CORE_SOURCES} ${APP_SOURCES})
