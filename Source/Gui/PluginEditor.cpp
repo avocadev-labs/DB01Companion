@@ -1,0 +1,129 @@
+#include "Gui/PluginEditor.h"
+#if JucePlugin_Build_Standalone
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#endif
+
+namespace db01
+{
+PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc (p), panel (p)
+{
+    addAndMakeVisible (panel);
+    panel.onRoute = [this] (juce::Point<int> at) { showRouteMenu (at); };
+    panel.onPerf = [this] { togglePerf(); };
+    panel.onMonitor = [this] { toggleMonitor(); };
+    setResizable (true, true);
+    getConstrainer()->setFixedAspectRatio (PanelView::width / PanelView::height);
+    setResizeLimits (945, 127, 2520, 338);
+    setSize ((int) PanelView::width, (int) PanelView::height);
+}
+
+PluginEditor::~PluginEditor() = default;
+
+void PluginEditor::paint (juce::Graphics& g) { g.fillAll (draw::colour::black); }
+
+void PluginEditor::resized() { panel.setBounds (getLocalBounds()); }
+
+void PluginEditor::parentHierarchyChanged()
+{
+    // The standalone wrapper draws its own title bar, which doesn't drag, snap or tile like a Mac window. Switch to the
+    // native one; the audio device setting moves into the ROUTE menu. The app also gets its DB knob in the menu bar.
+    if (proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone)
+        return;
+    juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<PluginEditor> (this)] {
+        if (safe == nullptr)
+            return;
+        auto* window = safe->findParentComponentOfClass<juce::DocumentWindow>();
+        if (window == nullptr)
+            return;
+        if (! window->isUsingNativeTitleBar())
+        {
+            window->setUsingNativeTitleBar (true);
+            safe->panel.grabKeyboardFocus();
+        }
+        if (safe->menuBarItem == nullptr)
+            safe->menuBarItem = std::make_unique<MenuBarItem> (*window);
+    });
+}
+
+void PluginEditor::togglePerf()
+{
+    if (perf == nullptr)
+        perf = std::make_unique<PerfWindow> (panel);
+    perf->setVisible (! perf->isVisible());
+    if (perf->isVisible())
+        perf->toFront (false);
+}
+
+void PluginEditor::toggleMonitor()
+{
+    if (monitor == nullptr)
+        monitor = std::make_unique<MonitorWindow> (proc.midiLog());
+    monitor->setVisible (! monitor->isVisible());
+    if (monitor->isVisible())
+        monitor->toFront (false);
+}
+
+void PluginEditor::showRouteMenu (juce::Point<int> at)
+{
+    using Output = PluginProcessor::Output;
+    juce::PopupMenu menu;
+    const bool direct = proc.output() == Output::direct;
+    menu.addSectionHeader ("SEND TO");
+    int id = 1;
+    juce::StringArray outputs;
+    for (const auto& d : DirectMidiOutput::availableDestinations())
+    {
+        outputs.add (d.name);
+        const bool identity = d.name == config::portName;
+        menu.addItem (id++, d.name + (identity ? "  (MIDI Identity)" : ""), true, direct && proc.outputPortName() == d.name);
+    }
+    if (! outputs.contains (config::portName))
+        menu.addItem (id++, juce::String ("\"") + config::portName + "\" (MIDI Identity) - not found", false,
+                      direct && proc.outputPortName() == config::portName);
+    constexpr int hostId = 500;
+    menu.addItem (hostId, "Host MIDI out (route a MIDI track From this one)", true, ! direct);
+
+    menu.addSeparator();
+    menu.addSectionHeader ("LISTEN TO THE DB-01 OUT ON");
+    constexpr int autoId = 1000, firstInput = 1001;
+    menu.addItem (autoId, "Identity's interface for the DB-01", true, false);
+    juce::StringArray inputs;
+    for (const auto& d : juce::MidiInput::getAvailableDevices())
+    {
+        inputs.add (d.name);
+        menu.addItem (firstInput + inputs.size() - 1, d.name, true, proc.returnInputName() == d.name);
+    }
+
+    constexpr int audioId = 2000;
+    if (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone)
+    {
+        menu.addSeparator();
+        menu.addItem (audioId, juce::String::fromUTF8 ("Audio device\xe2\x80\xa6 (the sequencer runs on the audio clock)"));
+    }
+
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea ({ localPointToGlobal (at), localPointToGlobal (at) }),
+                        [this, outputs, inputs] (int chosen) {
+                            if (chosen <= 0)
+                                return;
+                            if (chosen == audioId)
+                            {
+#if JucePlugin_Build_Standalone
+                                if (auto* holder = juce::StandalonePluginHolder::getInstance())
+                                    holder->showAudioSettingsDialog();
+#endif
+                            }
+                            else if (chosen == hostId)
+                                proc.setOutput (Output::host, proc.outputPortName());
+                            else if (chosen == autoId)
+                            {
+                                proc.setReturnInput ({});
+                                proc.refreshRouting();
+                            }
+                            else if (chosen >= firstInput)
+                                proc.setReturnInput (inputs[chosen - firstInput]);
+                            else if (chosen - 1 < outputs.size())
+                                proc.setOutput (Output::direct, outputs[chosen - 1]);
+                        });
+}
+} // namespace db01

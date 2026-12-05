@@ -1,0 +1,34 @@
+# Decisions
+
+- **Native JUCE port, not a web view of the jsui.** The sequencer must keep playing with the editor closed, so it
+  lives in the processor (C++ port of the node controller); the face is a C++ port of panel.js/model.js with the
+  same coordinates (1260 x 169), so the two devices look and behave alike. Behaviour fixes belong in both.
+- **Notes are timed on the audio thread.** StepPlayer turns each block's playhead into note-ons/offs and clock at
+  sample offsets. The message thread only edits patterns and republishes per-slot event tables under a try-lock;
+  tables are untransposed, so automating slot or transpose never needs a rebuild.
+- **Direct output keeps in-block timing.** DirectMidiOutput (from the SYNTRX II Companion) stamps each message with
+  its due time from the sample offset, and the sender thread waits for it, so notes don't jitter by a block.
+- **Default output = Identity's "DB-01" port.** A VST3 instrument's MIDI out needs a second Live track to reach
+  hardware; the direct port avoids that. Host output stays one menu item away.
+- **Own transport while the host is stopped.** A plug-in can't start Live, so PLAY/STOP/CONT drive an internal
+  transport at the host's tempo (or its own in the standalone). The host always wins when it plays.
+- **SYNC CLK replaces SYNC BPM.** The M4L key set Live's tempo; a plug-in can't. The strip key now chooses whether
+  the companion sends the clock itself.
+- **Step edits are not parameters.** A host recalling them at load must never edit the pattern. Parameters
+  restored at load don't transmit: everything is armed one second after construction / state restore.
+- **DB lettering drawn as paths.** Erica Synths publishes no font for the unit's lettering (ericasynths.lv serves
+  only Roboto), so `Gui/DbFont` draws the squared, chamfered letters as strokes. Printed labels use it; changing
+  status text stays in Arial for legibility at the 8.5 px floor.
+- **CONTROL MODE is a software setting, drawn apart from hardware facts.** INTERNAL / EXTERNAL / CLOCK gate what the
+  engine sends (`panel::sending`), the status rows separate interface / port / out / in, and the return pill only
+  reports what was heard ("RETURN HEARD", "MAY BE OUR THRU ECHO"), because the DB-01 has no acknowledgement and no
+  MIDI message switches its keyboard mode. SMART suggests, a click applies.
+- **State format = the Max device's blob**, so pattern sets can move between the two.
+- **Panel input lives in `Engine/PanelControl`, not in the face.** What a press, drag, wheel notch or SHIFT layer
+  does is GUI-free, one instance per surface. The editor's PanelView and every remote panel on the Avocado Bridge
+  (AVO ROUTE's embedded sequencer) drive their own PanelControl against the one processor, so there is a single
+  pattern, a single engine and a single MIDI sender however many surfaces are open.
+- **Remote panels press controls; they never send MIDI or hold a pattern.** The sequencer extension
+  (`docs/AVOCADO_BRIDGE.md`) carries face presses in and display-ready state out (the instance formats every word
+  and 7-segment cell), so a peer cannot drift from the face. It lives in the processor, so it works with the window
+  closed.
