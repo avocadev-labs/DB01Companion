@@ -18,6 +18,7 @@ Needs JUCE at `~/Developer/JUCE` (override with `-DJUCE_DIR=`), CMake, Ninja, Ap
 |---|---|
 | Configure (once) | `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release` |
 | Test (quiet) | `scripts/test.sh` — `DB01Tests`, `ProcessorCheck`, `EditorCheck` (opens a window briefly) |
+| Release build | `scripts/build.sh` — app/VST3/AU into `build/release`, copies nothing (AVOCADO SYNC `avocado.json`) |
 | Build + install | `scripts/install.sh` — VST3/AU to `~/Library/Audio/Plug-Ins`, app to `/Applications`; quit the app first |
 | Render the face | `build/PanelSnapshot_artefacts/Release/PanelSnapshot out.png 2 [demo\|shift\|empty\|playing\|icon\|menubar]` |
 | Validate VST3 | `~/Applications/pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate ~/Library/Audio/Plug-Ins/VST3/DB-01\ Companion.vst3` |

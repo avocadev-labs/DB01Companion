@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dorefraim-dev/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "db01-companion",
+  "name": "DB-01 Companion",
+  "summary": "Erica Synths DB-01 companion app and plug-in.",
+  "bundleIdentifier": "com.dorcula.db01companion",
+  "repository": "dorefraim-dev/DB01Companion",
+  "architectures": ["arm64"],
+  "tags": ["SYNTH", "HARDWARE COMPANION", "MIDI"],
+  "components": [
+    { "kind": "app", "path": "DB-01 Companion.app", "destination": "/Applications" },
+    { "kind": "vst3", "path": "DB-01 Companion.vst3", "destination": "~/Library/Audio/Plug-Ins/VST3" },
+    { "kind": "au", "path": "DB-01 Companion.component", "destination": "~/Library/Audio/Plug-Ins/Components" }
+  ],
+  "sync": [
+    { "name": "Audio and MIDI devices", "path": "~/Library/Application Support/DB-01 Companion.settings", "scope": "machine" }
+  ],
+  "build": {
+    "command": "scripts/build.sh",
+    "products": [
+      "build/release/DB01Companion_artefacts/Release/Standalone/DB-01 Companion.app",
+      "build/release/DB01Companion_artefacts/Release/VST3/DB-01 Companion.vst3",
+      "build/release/DB01Companion_artefacts/Release/AU/DB-01 Companion.component"
+    ]
+  }
+}
