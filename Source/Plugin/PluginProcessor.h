@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/AppSettings.h"
 #include "Core/MidiBytes.h"
 #include "Core/PanelModel.h"
 #include "Engine/PatternEditor.h"
@@ -128,6 +129,13 @@ public:
     /** The Avocado Bridge sequencer link (AVO ROUTE's embedded panel); null when every bridge port is taken. */
     const bridge::SeqSession* seqBridge() const noexcept { return seqSession.get(); }
 
+    /** Which presentation the editor shows: a view choice saved with the instance, never touching the engine.
+        A new instance starts from the Mac-wide AppSettings; the editor remembers the user's choice there. */
+    UiMode uiMode() const noexcept { return ui; }
+    void setUiMode (UiMode newMode);
+    /** Fires (asynchronously) when the mode changed, from setUiMode or a state restore. */
+    juce::ChangeBroadcaster uiModeChanged;
+
 private:
     struct ShortMessage
     {
@@ -181,6 +189,8 @@ private:
     std::atomic<double> armAtMs { 0.0 };
     double lastMod = -1.0;
     int lastBend = 0, lastBank = -1, lastPattern = -1, lastChannel = 1;
+
+    UiMode ui = AppSettings::load (AppSettings::defaultFile()).uiMode;
 
     std::atomic<bool> directOut { true };
     juce::String directPortName { config::portName };

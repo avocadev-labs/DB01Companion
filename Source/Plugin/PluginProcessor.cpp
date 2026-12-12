@@ -284,7 +284,9 @@ BlockTime PluginProcessor::blockTime (int numSamples)
             }
         }
 
-    // The companion's own transport, like the DB-01's keys: PLAY pauses / resumes, STOP again = back to the top.
+    // The companion's own transport: PLAY pauses / resumes in place, CONT resumes, STOP halts and rewinds to the
+    // top. The DB-01 firmware rewinds its sequencer on MIDI Start only (Stop halts in place, Continue resumes), so
+    // a playhead at 0 makes the StepPlayer send Start instead of Continue on the next PLAY: both restart from step 1.
     const auto command = transportCommand.exchange (none);
     const auto mode = controlMode();
     if (mode != lastMode)
@@ -303,10 +305,8 @@ BlockTime PluginProcessor::blockTime (int numSamples)
     }
     else if (command == stop)
     {
-        if (internalRunning)
-            internalRunning = false;
-        else
-            internalPpq = 0.0;
+        internalRunning = false;
+        internalPpq = 0.0;
     }
     else if (command == cont)
         internalRunning = true;
@@ -421,6 +421,14 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new PluginEditor (*this); }
 
+void PluginProcessor::setUiMode (UiMode newMode)
+{
+    if (newMode == ui)
+        return;
+    ui = newMode;
+    uiModeChanged.sendChangeMessage();
+}
+
 // ---------------------------------------------------------------------------- state
 
 void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
@@ -430,6 +438,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("output", directOut.load() ? "direct" : "host", nullptr);
     state.setProperty ("port", directPortName, nullptr);
     state.setProperty ("return", returnChosenByUser ? returnName : juce::String(), nullptr);
+    state.setProperty ("ui", uiModeName (ui), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -449,6 +458,7 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
                port.isNotEmpty() ? port : juce::String (config::portName));
     setReturnInput (state.getProperty ("return").toString());
     refreshRouting();
+    setUiMode (uiModeFromName (state.getProperty ("ui", uiModeName (ui)).toString()));
 }
 } // namespace db01
 

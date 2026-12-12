@@ -2,6 +2,7 @@
 
 #include "Engine/PanelControl.h"
 #include "Gui/Draw.h"
+#include "Gui/PanelKeys.h"
 #include <map>
 
 namespace db01
@@ -79,12 +80,11 @@ private:
 
     PluginProcessor& proc;
     PanelControl control;
+    PanelKeys keys;
     juce::Image shell;
     float shellDensity = 0;
     float scale = 1, offsetX = 0, offsetY = 0;
     std::vector<draw::Hit> hits;
-
-    std::map<int, int> typed;                 // key code -> note, so an octave change can't strand a note
 
     juce::uint64 lastSent = 0, lastReturnMessages = 0;
     double outAt = -1.0e12, inAt = -1.0e12;

@@ -10,6 +10,15 @@ The face is the DB-01's own: red 7-segment display, SELECT/GATE and BACK/NOTE en
 SYNC strip and a floating PERF window. Panel lettering uses the unit's squared, chamfered letters (`Gui/DbFont`);
 Erica publishes no font file (their site serves only Roboto), so the glyphs are drawn as paths.
 
+## Two views, one companion
+
+The window shows one of two presentations of the same processor: **COMPACT**, the face above exactly as it has always
+been, or **FULL SIZE**, a large tabbed interface (being built phase by phase, see `docs/EXPANSION.md`). ⌘1 / ⌘2
+switch, as does "Full Size view" at the bottom of the ROUTE menu and the COMPACT key in the full-size frame. Nothing
+restarts or re-routes on a switch: pattern, transport, parameters and MIDI are the processor's. The choice is saved
+with the instance and remembered Mac-wide (`~/Library/Application Support/DB-01 Companion/Settings.xml`) for the
+next one.
+
 ## Control modes
 
 CONTROL MODE, top left, is what the companion is *set* to do. It never changes, and never claims to know, the
@@ -31,8 +40,9 @@ NOTE / CLK / RUN lamps. "RETURN HEARD" means bytes arrived on the return input, 
 ## What it does
 
 - 8 slots x 64-step sequencer (note, gate, TIE), played sample-accurately on the audio thread against the host's
-  playhead, or against the companion's own transport while the host is stopped (PLAY pauses/resumes, STOP again =
-  top). Standalone always uses its own transport.
+  playhead, or against the companion's own transport while the host is stopped (PLAY pauses/resumes in place, STOP
+  halts and rewinds, so the next PLAY sends Start and the DB-01 restarts from step 1 too). Standalone always uses
+  its own transport.
 - DB-01 pattern select (CC0/CC32 + PC), 14-bit mod (CC1+33), bend, panic, RESYNC (Stop+Start on the next bar).
 - SYNC CLK: sends 24 ppqn clock + Start/Continue/Stop itself (on by default in the standalone, off in a DAW, where
   the host's MIDI Sync usually clocks the DB-01). Never use both.
@@ -49,7 +59,7 @@ NOTE / CLK / RUN lamps. "RETURN HEARD" means bytes arrived on the return input, 
 | What | Command |
 |---|---|
 | Configure | `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release` |
-| Tests (quiet) | `scripts/test.sh` |
+| Tests (quiet) | `scripts/test.sh` (unit tests, `ProcessorCheck`, `EditorCheck`: the last opens a window for a moment) |
 | Build + install all formats | `scripts/install.sh` (quit the app first) |
 | Look at the face | `build/PanelSnapshot_artefacts/Release/PanelSnapshot out.png 2 [demo\|shift\|empty\|icon]` |
 | Validate VST3 | `~/Applications/pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate ~/Library/Audio/Plug-Ins/VST3/DB-01\ Companion.vst3` |
@@ -59,16 +69,20 @@ NOTE / CLK / RUN lamps. "RETURN HEARD" means bytes arrived on the return input, 
 
 Load "DB-01 Companion" (Plug-ins > Dorcula) on a MIDI track. With ROUTE = "DB-01" it plays the unit directly; set
 the DB-01 to CLK = MID and either turn SYNC CLK on, or keep Live's MIDI Sync to "DB-01" on, never both. Keyboard: Space = PLAY,
-Shift = SHIFT layer, Shift+Enter = keyboard mode (Live's layout, Z/X octave, Esc leaves), Shift+arrows = rotate.
+Shift = SHIFT layer, Shift+Enter = keyboard mode (Live's layout, Z/X octave, Esc leaves), Shift+arrows = rotate,
+⌘1 / ⌘2 = COMPACT / FULL SIZE view.
 
 ## Layout
 
-- `Source/Core` pure rules: pattern, MIDI bytes, state codec (the M4L blob format), panel model.
+- `Source/Core` pure rules: pattern, MIDI bytes, state codec (the M4L blob format), panel model, app-wide settings
+  (`AppSettings`), the hardware capability registry (`Capabilities`: what the companion may truthfully claim per
+  control, mirrored in `docs/CAPABILITIES.md`).
 - `Source/Engine` StepPlayer (audio thread) and PatternEditor (message thread).
 - `Source/Routing` direct CoreMIDI output, Identity reader, return monitor.
 - `Source/Engine/PanelControl` what a press on the face does (GUI-free, one per surface).
 - `Source/Bridge` Avocado Bridge v1 + sequencer extension: AVO ROUTE's embedded panel (`docs/AVOCADO_BRIDGE.md`).
-- `Source/Plugin` processor + parameters. `Source/Gui` face, DB lettering, PERF window, editor.
+- `Source/Plugin` processor + parameters. `Source/Gui` face (`PanelView`), the shared keyboard shortcuts
+  (`PanelKeys`), the full-size frame (`FullSizeView`), DB lettering, PERF / MON windows, editor (owns the UI mode).
 - `tests/` unit tests + `ProcessorCheck`; `tools/PanelSnapshot`; `docs/` MIDI facts and decisions.
 
 ## Known limits

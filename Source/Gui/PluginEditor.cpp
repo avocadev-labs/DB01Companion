@@ -13,16 +13,88 @@ PluginEditor::PluginEditor (PluginProcessor& p) : AudioProcessorEditor (p), proc
     panel.onPerf = [this] { togglePerf(); };
     panel.onMonitor = [this] { toggleMonitor(); };
     setResizable (true, true);
-    getConstrainer()->setFixedAspectRatio (PanelView::width / PanelView::height);
-    setResizeLimits (945, 127, 2520, 338);
-    setSize ((int) PanelView::width, (int) PanelView::height);
+    shownMode = proc.uiMode();
+    applyUiMode();
+    proc.uiModeChanged.addChangeListener (this);
 }
 
-PluginEditor::~PluginEditor() = default;
+PluginEditor::~PluginEditor()
+{
+    proc.uiModeChanged.removeChangeListener (this);
+}
 
 void PluginEditor::paint (juce::Graphics& g) { g.fillAll (draw::colour::black); }
 
-void PluginEditor::resized() { panel.setBounds (getLocalBounds()); }
+void PluginEditor::resized()
+{
+    // each mode keeps the size it was last left at, so switching back lands where the user had it
+    (shownMode == UiMode::compact ? compactSize : fullSize) = { getWidth(), getHeight() };
+    panel.setBounds (getLocalBounds());
+    if (full != nullptr)
+        full->setBounds (getLocalBounds());
+}
+
+// ---------------------------------------------------------------------------- UI mode
+
+void PluginEditor::applyUiMode()
+{
+    const bool compact = shownMode == UiMode::compact;
+    if (! compact && full == nullptr)
+    {
+        full = std::make_unique<FullSizeView> (proc);
+        full->onCompact = [this] { chooseUiMode (UiMode::compact); };
+        addChildComponent (*full);
+    }
+    panel.setVisible (compact);
+    if (full != nullptr)
+        full->setVisible (! compact);
+    // The target size is taken before the limits change: setResizeLimits constrains the current size at once, and
+    // resized() would record that intermediate size as the mode's. The aspect ratio changes before the size, or the
+    // constrainer would force the old shape on the new size.
+    const auto target = compact ? compactSize : fullSize;
+    if (compact)
+    {
+        getConstrainer()->setFixedAspectRatio (PanelView::width / PanelView::height);
+        setResizeLimits (945, 127, 2520, 338);
+    }
+    else
+    {
+        getConstrainer()->setFixedAspectRatio (0.0);
+        setResizeLimits (FullSizeView::minWidth, FullSizeView::minHeight, 4000, 3000);
+    }
+    setSize (target.x, target.y);
+    (compact ? static_cast<juce::Component&> (panel) : *full).grabKeyboardFocus();
+}
+
+void PluginEditor::chooseUiMode (UiMode mode)
+{
+    proc.setUiMode (mode);
+    auto settings = AppSettings::load (AppSettings::defaultFile());
+    settings.uiMode = mode;
+    settings.save (AppSettings::defaultFile());
+}
+
+void PluginEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (proc.uiMode() == shownMode)
+        return;
+    shownMode = proc.uiMode();
+    applyUiMode();
+}
+
+bool PluginEditor::keyPressed (const juce::KeyPress& key)
+{
+    const auto m = key.getModifiers();
+    if (! m.isCommandDown() || m.isShiftDown() || m.isAltDown() || m.isCtrlDown())
+        return false;
+    if (key.getKeyCode() == '1')
+        chooseUiMode (UiMode::compact);
+    else if (key.getKeyCode() == '2')
+        chooseUiMode (UiMode::full);
+    else
+        return false;
+    return true;
+}
 
 void PluginEditor::parentHierarchyChanged()
 {
@@ -102,11 +174,17 @@ void PluginEditor::showRouteMenu (juce::Point<int> at)
         menu.addItem (audioId, juce::String::fromUTF8 ("Audio device\xe2\x80\xa6 (the sequencer runs on the audio clock)"));
     }
 
+    constexpr int fullSizeId = 3000;
+    menu.addSeparator();
+    menu.addItem (fullSizeId, juce::String ("Full Size view  (") + juce::String::fromUTF8 ("\xe2\x8c\x98") + "2)");
+
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea ({ localPointToGlobal (at), localPointToGlobal (at) }),
                         [this, outputs, inputs] (int chosen) {
                             if (chosen <= 0)
                                 return;
-                            if (chosen == audioId)
+                            if (chosen == fullSizeId)
+                                chooseUiMode (UiMode::full);
+                            else if (chosen == audioId)
                             {
 #if JucePlugin_Build_Standalone
                                 if (auto* holder = juce::StandalonePluginHolder::getInstance())
