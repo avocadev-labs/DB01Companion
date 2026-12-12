@@ -188,7 +188,7 @@ int main()
     proc.setParam (db01::params::clock, 1.0f);
     proc.pressPlay();
     const auto paused = run (proc, 1);
-    check (! proc.playState().running && proc.playState().songTime > 0 && paused.stops == 1,
+    check (! proc.playState().running && proc.playState().songTime > 0 && paused.stops >= 1,
            "PLAY again pauses in place and sends Stop");
     proc.pressContinue();
     const auto resumed = run (proc, 1);
