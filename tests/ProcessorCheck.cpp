@@ -211,6 +211,13 @@ int main()
     proc.pressPlay();
     const auto back = run (proc, 188);
     check (back.noteOns >= 1 && back.starts >= 1 && back.clocks >= 90, "EXTERNAL again: notes, Start and clock resume");
+    // UI mode: a view choice only. Switching while running changes nothing the engine does or sends.
+    const auto portBefore = proc.outputPortName();
+    proc.setUiMode (db01::UiMode::full);
+    const auto switched = run (proc, 94);
+    check (proc.uiMode() == db01::UiMode::full && proc.playState().running && switched.noteOns >= 1 && switched.clocks >= 45
+               && proc.output() == db01::PluginProcessor::Output::host && proc.outputPortName() == portBefore,
+           "UI mode switch keeps the transport running, the notes and clock flowing and the routing as it was");
     proc.pressStop();
     run (proc, 2);
     proc.pressStop();
@@ -223,6 +230,7 @@ int main()
     check (restored.patterns().pattern (0) == proc.patterns().pattern (0), "patterns survive save / load");
     check (restored.output() == db01::PluginProcessor::Output::host && restored.paramInt (db01::params::transpose) == 12,
            "routing and parameters survive save / load");
+    check (restored.uiMode() == db01::UiMode::full, "the UI mode survives save / load");
 
     bridgeChecks();
     std::cout << (failures == 0 ? "ALL CHECKS PASSED" : "CHECKS FAILED") << std::endl;

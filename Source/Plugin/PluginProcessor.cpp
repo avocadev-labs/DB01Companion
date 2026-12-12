@@ -421,6 +421,14 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor() { return new PluginEditor (*this); }
 
+void PluginProcessor::setUiMode (UiMode newMode)
+{
+    if (newMode == ui)
+        return;
+    ui = newMode;
+    uiModeChanged.sendChangeMessage();
+}
+
 // ---------------------------------------------------------------------------- state
 
 void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
@@ -430,6 +438,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destData)
     state.setProperty ("output", directOut.load() ? "direct" : "host", nullptr);
     state.setProperty ("port", directPortName, nullptr);
     state.setProperty ("return", returnChosenByUser ? returnName : juce::String(), nullptr);
+    state.setProperty ("ui", uiModeName (ui), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -449,6 +458,7 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
                port.isNotEmpty() ? port : juce::String (config::portName));
     setReturnInput (state.getProperty ("return").toString());
     refreshRouting();
+    setUiMode (uiModeFromName (state.getProperty ("ui", uiModeName (ui)).toString()));
 }
 } // namespace db01
 
