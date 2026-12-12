@@ -18,7 +18,8 @@ void check (bool ok, const char* what)
 
 struct Counts
 {
-    int noteOns = 0, noteOffs = 0, other = 0, firstNote = -1, clocks = 0, starts = 0, stops = 0;
+    int noteOns = 0, noteOffs = 0, other = 0, firstNote = -1, clocks = 0;
+    int starts = 0, continues = 0, stops = 0;
 };
 
 Counts run (db01::PluginProcessor& proc, int blocks)
@@ -42,8 +43,10 @@ Counts run (db01::PluginProcessor& proc, int blocks)
                 ++c.noteOffs;
             else if (msg.isMidiClock())
                 ++c.clocks;
-            else if (msg.isMidiStart() || msg.isMidiContinue())
+            else if (msg.isMidiStart())
                 ++c.starts;
+            else if (msg.isMidiContinue())
+                ++c.continues;
             else if (msg.isMidiStop())
                 ++c.stops;
             else
@@ -180,12 +183,29 @@ int main()
     check (bar.noteOns == 2 && bar.noteOffs >= 2, "two notes per bar with their releases");
     check (proc.playState().running && proc.playState().companionTransport, "the companion's own transport runs");
 
+    // Transport against the DB-01 (SYNC CLK on): a pause keeps the place and resumes with Continue; STOP rewinds and
+    // the next PLAY goes out as Start, the only message that rewinds the unit's own sequencer.
+    proc.setParam (db01::params::clock, 1.0f);
     proc.pressPlay();
-    run (proc, 1);
-    check (! proc.playState().running && proc.playState().songTime > 0, "PLAY again pauses in place");
+    const auto paused = run (proc, 1);
+    check (! proc.playState().running && proc.playState().songTime > 0 && paused.stops == 1,
+           "PLAY again pauses in place and sends Stop");
+    proc.pressContinue();
+    const auto resumed = run (proc, 1);
+    check (proc.playState().running && resumed.continues == 1 && resumed.starts == 0,
+           "CONT resumes with Continue");
+    proc.pressStop();
+    const auto stopped = run (proc, 1);
+    check (! proc.playState().running && proc.playState().songTime < 1.0e-9 && stopped.stops == 1,
+           "STOP halts, sends Stop and returns to the top");
+    proc.pressPlay();
+    const auto restarted = run (proc, 1);
+    check (proc.playState().running && restarted.starts == 1 && restarted.continues == 0,
+           "PLAY after STOP sends Start, not Continue, so the DB-01 restarts from step 1 too");
+    proc.pressPlay();
     proc.pressStop();
     run (proc, 1);
-    check (proc.playState().songTime < 1.0e-9, "STOP while stopped returns to the top");
+    check (proc.playState().songTime < 1.0e-9, "STOP while paused returns to the top");
 
     // CONTROL MODE: what leaves the engine, and that a switch never strands a note or doubles a clock
     proc.setParam (db01::params::clock, 1);
@@ -206,11 +226,11 @@ int main()
     proc.keyboardNote (60, true);
     proc.keyboardNote (60, false);
     const auto internal = run (proc, 188);
-    check (internal.noteOns + internal.clocks + internal.starts + internal.stops == 0, "INTERNAL: nothing goes out, keyboard notes included");
+    check (internal.noteOns + internal.clocks + internal.starts + internal.continues + internal.stops == 0, "INTERNAL: nothing goes out, keyboard notes included");
     proc.setParam (db01::params::ctl, (float) db01::panel::ControlMode::external);
     proc.pressPlay();
     const auto back = run (proc, 188);
-    check (back.noteOns >= 1 && back.starts >= 1 && back.clocks >= 90, "EXTERNAL again: notes, Start and clock resume");
+    check (back.noteOns >= 1 && back.starts + back.continues >= 1 && back.clocks >= 90, "EXTERNAL again: notes, Start and clock resume");
     // UI mode: a view choice only. Switching while running changes nothing the engine does or sends.
     const auto portBefore = proc.outputPortName();
     proc.setUiMode (db01::UiMode::full);

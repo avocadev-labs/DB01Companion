@@ -12,6 +12,10 @@
   hardware; the direct port avoids that. Host output stays one menu item away.
 - **Own transport while the host is stopped.** A plug-in can't start Live, so PLAY/STOP/CONT drive an internal
   transport at the host's tempo (or its own in the standalone). The host always wins when it plays.
+- **STOP rewinds; a pause keeps the place.** The DB-01 firmware (`docs/DB01_MIDI.md`) rewinds its sequencer on
+  MIDI Start only: Stop halts it where it is and Continue resumes there. So STOP sets the companion playhead to 0
+  and the next PLAY goes out as Start (FC earlier, FA now), which restarts both from step 1; PLAY-as-pause and CONT
+  keep the position and resume with Continue. Only Start/Continue/Stop are used: the unit ignores Song Position.
 - **SYNC CLK replaces SYNC BPM.** The M4L key set Live's tempo; a plug-in can't. The strip key now chooses whether
   the companion sends the clock itself.
 - **Step edits are not parameters.** A host recalling them at load must never edit the pattern. Parameters
