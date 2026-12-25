@@ -4,7 +4,7 @@
   "name": "DB-01 Companion",
   "summary": "Erica Synths DB-01 companion app and plug-in.",
   "bundleIdentifier": "com.dorcula.db01companion",
-  "repository": "dorefraim-dev/DB01Companion",
+  "repository": "avocadev-labs/DB01Companion",
   "architectures": ["arm64"],
   "tags": ["SYNTH", "HARDWARE COMPANION", "MIDI"],
   "components": [
